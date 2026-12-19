@@ -1,0 +1,9 @@
+.product-enquiry-context{display:grid;gap:10px;max-width:640px;margin-top:22px;padding:20px;border:1px solid #e9dbc9;border-radius:18px;background:#fff9ed}
+.product-enquiry-context .eyebrow{margin:0;color:#9c4814;font-size:.73rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.product-enquiry-context h2{margin:0;font:750 clamp(1.15rem,2.5vw,1.6rem)/1.25 var(--font-heading)}
+.product-enquiry-reference{margin:0;color:#625850;font-size:.78rem}
+.product-enquiry-context label{font-weight:750;font-size:.86rem}
+.product-enquiry-context textarea{width:100%;min-height:104px;padding:11px;border:1px solid #b6a99b;border-radius:12px;background:#fff;color:#252525;font:inherit;resize:vertical}
+.product-enquiry-context textarea:focus-visible{outline:3px solid #5432be;outline-offset:2px}
+.product-enquiry-context small{color:#64594f;font-size:.76rem}
+.product-enquiry-whatsapp{justify-self:start;display:inline-flex;align-items:center;gap:8px;margin-top:5px}

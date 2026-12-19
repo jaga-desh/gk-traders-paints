@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 54 58">
+  <defs><clipPath id="bulb"><path d="M26 1C22 12 3 22 3 35a23 22 0 0 0 46 0C49 22 34 10 26 1Z"/></clipPath></defs>
+  <g clip-path="url(#bulb)">
+    <path fill="#ff781f" d="M0 0h52v58H0z"/>
+    <path fill="#ffca27" d="M26 0C25 19 9 22 15 41L0 46V0Z"/>
+    <path fill="#fb497d" d="M10 12C10 37 51 29 48 52H3V23Z"/>
+    <path fill="#8e62ed" d="M-2 22C9 47 37 33 48 56H-2Z"/>
+    <path fill="#2eb7ec" d="M4 46C18 28 37 37 40 12L56 38V60H4Z"/>
+    <path fill="#00b8a3" d="M9 54C22 43 41 51 53 26V60H9Z"/>
+  </g>
+  <path fill="#ff781f" d="M48 6q-9 7-4 11c6 3 9-5 4-11Z"/>
+</svg>

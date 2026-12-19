@@ -1,0 +1,56 @@
+services:
+  - type: web
+    name: gk-traders-paints-api
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: backend
+    buildCommand: cd .. && npm ci --workspace @gk/backend --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    buildFilter:
+      paths:
+        - backend/**
+        - database/migrations/**
+        - package-lock.json
+        - package.json
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: "24.21.0"
+      - key: NODE_ENV
+        value: production
+      - key: FRONTEND_URL
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "4000"
+      - key: DB_NAME
+        value: gk_traders_paints
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_TLS
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true
+      - key: BUSINESS_NAME
+        value: "G.K. Traders Paints"
+      - key: BUSINESS_PHONE
+        value: "7010499526"
+      - key: BUSINESS_SECONDARY_PHONE
+        value: "9123501787"
+      - key: BUSINESS_LOCATION
+        value: "15/5C, Rajiv Gandhi Nagar, Sivakasi Main Road, Opposite Cotton Research Centre, Srivilliputhur 626125"
+      - key: BUSINESS_CITY
+        value: "Srivilliputhur"
+      - key: BUSINESS_STATE
+        value: "Tamil Nadu"
+      - key: BUSINESS_POSTAL_CODE
+        value: "626125"
+      - key: BUSINESS_COUNTRY
+        value: "India"
+      - key: BUSINESS_TIMEZONE
+        value: "Asia/Kolkata"

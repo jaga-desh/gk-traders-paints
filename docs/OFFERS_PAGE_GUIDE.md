@@ -1,0 +1,25 @@
+# Offers Page Guide
+
+Phase 10 adds `/offers` and `/offers/:slug` to the original G.K Traders Paints project. The homepage offers preview, listing and detail route read the same published offer repository. The storefront creates no offers and does not change product prices.
+
+## Publication and data entry
+
+Migration `database/migrations/005_offers.sql` adds the missing public offer fields and link tables without deleting or creating retail offer records. Apply it through the existing restricted-account `npm.cmd run db:setup` process after a reviewed database backup and access setup. It has not been applied in the current environment because MariaDB readiness remains 503. Existing published offers receive a stable `offer-{id}` slug; their existing publication and date rules still govern visibility. New promotions require verified business approval and a unique lowercase hyphenated slug.
+
+The existing offers table requires `starts_at` and `ends_at`, with end strictly after start. Both are UTC database times. Missing or reversed dates cannot be entered; an invalid legacy row is excluded by public queries. The browser shows dates in Asia/Kolkata and labels them IST. `draft` never appears publicly. `archived` is the disabled state and never appears publicly. `published` records are active during `[start, end)`, upcoming only when `preview_upcoming=1`, and expired after the end. Public listing defaults to active. The homepage shows only active, featured offers. Expired and upcoming offers have no coupon copying or active redemption action. The countdown is calculated from the real UTC expiry and stops at zero.
+
+Supported types are product discount, percentage discount, fixed amount discount, combo, bulk purchase, seasonal, festival, brand, category, coupon, free accessory and loyalty member offer. An existing offer without reviewed type defaults to the neutral `general` / "Paint offer" label. These are classification choices, not active promotions. Only populated positive percentage or fixed discount values appear as discount claims. Percentages are constrained to at most 100. No fictional original price, saving amount or stock is computed. Product catalogue and calculator prices are unchanged. Coupon copying confirms only a clipboard operation; coupon codes leave the API only while the offer is active.
+
+Offer associations may use the legacy primary `product_id` or explicit `offer_products`, `offer_brands` and `offer_categories`. Linked products must themselves be published and belong to active brands and categories before appearing publicly. An offer may have no product link; its detail route then says no individual product is linked. Brand and category links are verified catalogue relationships. Store operators must verify eligibility, exclusions, minimum purchase, maximum discount, terms, coupon code, validity and any asset rights before publication. The Phase 10 interface is read only; administrative offer editing is outside this phase.
+
+## Customer features
+
+The listing supports debounced search, URL-synced status/type/brand/category/featured/coupon/product filters, discount range, and safe sorts. The mobile filter panel opens from the Filters button and closes with Escape. Cards show the current status, verified fields, direct details, an editable Contact enquiry and local favourites. Saved offers use the separate `gk-offer-favourites-v1` browser key, tolerate corrupt storage, and can be cleared after confirmation. A saved offer that is no longer public is identified as unavailable and can be removed. Browser storage is device local.
+
+The detail route supports direct refresh, eligibility/terms, product/brand/category links, a coupon card for active verified codes, public sharing, WhatsApp sharing when configured, and an enquiry draft. Native sharing or copied public links require an approved HTTPS `PUBLIC_SITE_URL`; local development URLs are never presented as public share links. Contact WhatsApp is shown only when a validated business number is configured. The calculator accepts an offer reference and links to product-associated offers, but its estimate remains indicative and never deducts a promotion automatically.
+
+When the database is unavailable, `/offers` shows an accurate availability message, retry and Contact link. The homepage offers feed fails independently. Isolated browser fixtures exercise populated states without inserting test promotions into the database. Responsive captures and other acceptance evidence are in `docs/screenshots/phase-10/`; fixture captures have an on-image banner.
+
+## API summary
+
+See [API Documentation](API_DOCUMENTATION.md) for the full query contract. Public endpoints are `GET /api/offers`, `GET /api/offers/:slug`, `GET /api/offers/:slug/products` and `GET /api/homepage/offers`. All external query values are validated and bound in parameterized SQL. The existing 120 request/minute shared API limit applies. Unknown published details return 404; database failures return 503. The API never exposes unpublished coupon data.

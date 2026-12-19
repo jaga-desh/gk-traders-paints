@@ -1,0 +1,38 @@
+{
+  "name": "gk-traders-paints",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0 || >=24.0.0"
+  },
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently -k -n api,web \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build -w frontend",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "lint": "eslint . --max-warnings 0",
+    "smoke:production": "node frontend/scripts/production-smoke.mjs",
+    "db:setup": "node backend/scripts/setup-db.js",
+    "db:diagnose": "npm run db:diagnose -w backend",
+    "db:test": "vitest run --config vitest.integration.config.js",
+    "capture:phase12": "node backend/scripts/capture-phase12-evidence.js",
+    "db:admin": "node backend/scripts/create-admin.js",
+    "db:owner:first": "npm run owner:first -w backend",
+    "env:init": "node backend/scripts/init-env.js",
+    "start": "npm run start -w backend"
+  },
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.0",
+    "concurrently": "10.1.0",
+    "eslint": "10.17.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "globals": "17.15.0",
+    "vitest": "5.1.2"
+  }
+}

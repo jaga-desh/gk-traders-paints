@@ -1,0 +1,44 @@
+{
+  "name": "@gk/backend",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nodemon --exitcrash src/server.js",
+    "start": "node src/server.js",
+    "db:diagnose": "node scripts/diagnose-db.js",
+    "db:username:assign-admin": "node scripts/assign-existing-admin-username.js",
+    "owner:first": "node scripts/create-first-owner.js"
+  },
+  "nodemonConfig": {
+    "watch": [
+      "src",
+      "../.env"
+    ],
+    "ext": "js,json,env",
+    "ignore": [
+      "**/node_modules/**",
+      "**/dist/**",
+      "**/logs/**",
+      "**/uploads/**"
+    ],
+    "signal": "SIGTERM"
+  },
+  "dependencies": {
+    "bcrypt": "6.0.0",
+    "cors": "2.8.6",
+    "dotenv": "18.0.10",
+    "express": "5.3.0",
+    "express-rate-limit": "8.7.6",
+    "helmet": "9.0.0",
+    "jsonwebtoken": "9.0.3",
+    "multer": "2.5.0",
+    "mysql2": "3.27.0",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "nodemon": "3.1.11",
+    "supertest": "7.3.2"
+  }
+}
