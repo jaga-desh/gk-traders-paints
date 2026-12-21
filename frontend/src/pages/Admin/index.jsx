@@ -179,6 +179,7 @@ function ResourcePage({ section, token, permissions, onSession, onChanged }) {
   const [selectedIds,setSelectedIds]=useState([])
   const [deleteTarget,setDeleteTarget]=useState(null)
   const [deleteError,setDeleteError]=useState('')
+  const [bookingRefresh,setBookingRefresh]=useState(0)
 
   useEffect(() => {
     let current = true
@@ -209,6 +210,7 @@ function ResourcePage({ section, token, permissions, onSession, onChanged }) {
 
   const fields = columns[section.resource] || []
   const canWrite=Boolean(section.writePermission&&permissions?.includes(section.writePermission))
+  const canDelete=canWrite&&['enquiries','bookings'].includes(section.resource)
   const canCreate=['products','categories','brands','colours','palettes','offers','blog','users','rewards','banners'].includes(section.resource)
   const canEditSettings=section.resource==='settings'&&canWrite
   const pages = Math.max(1, Math.ceil((result?.total || 0) / 20))
@@ -265,22 +267,23 @@ function ResourcePage({ section, token, permissions, onSession, onChanged }) {
     setDeleteTarget(ids.map(String))
   }
   async function confirmDelete() {
-    if (!deleteTarget?.length || section.resource !== 'enquiries') return
+    if (!deleteTarget?.length || !canDelete) return
     setSaving(true)
     setDeleteError('')
     try {
       const ids = deleteTarget
       const saved = ids.length === 1
-        ? await request(`/admin/enquiries/${ids[0]}`, { token, method: 'DELETE' })
-        : await request('/admin/enquiries/bulk', { token, method: 'DELETE', data: { ids } })
+        ? await request(`/admin/${section.resource}/${ids[0]}`, { token, method: 'DELETE' })
+        : await request(`/admin/${section.resource}/bulk`, { token, method: 'DELETE', data: { ids } })
       setDeleteTarget(null)
       setSelectedIds([])
-      setNotice(`Deleted ${saved.deleted} enquir${saved.deleted === 1 ? 'y' : 'ies'}.`)
+      setNotice(`Deleted ${saved.deleted} ${section.resource==='bookings' ? `booking${saved.deleted===1?'':'s'}` : `enquir${saved.deleted===1?'y':'ies'}`}.`)
       setReload(value => value + 1)
+      if(section.resource==='bookings')setBookingRefresh(value=>value+1)
       onChanged()
     } catch (problem) {
       if (problem.status === 401) onSession(null)
-      setDeleteError(problem.message || 'The selected enquiries were not deleted. Refresh and try again.')
+      setDeleteError(problem.message || 'The selected records were not deleted. Refresh and try again.')
     } finally {
       setSaving(false)
     }
@@ -304,7 +307,7 @@ function ResourcePage({ section, token, permissions, onSession, onChanged }) {
     {notice&&<p className="admin-save-notice" role="status">{notice}</p>}
     {section.resource==='products'&&canWrite&&<BulkProductImport token={token} onSaved={()=>setReload(value=>value+1)} />}
     {section.resource==='media'&&canWrite&&<MediaUpload token={token} onSaved={()=>setReload(value=>value+1)} />}
-    {section.resource==='bookings'&&<BookingManager token={token} canWrite={canWrite} onSession={onSession} onSaved={()=>{setReload(value=>value+1);onChanged()}} />}
+    {section.resource==='bookings'&&<BookingManager key={bookingRefresh} token={token} canWrite={canWrite} onSession={onSession} onSaved={()=>{setReload(value=>value+1);onChanged()}} />}
     {section.resource==='loyalty'&&<LoyaltyManager token={token} canWrite={canWrite} onSession={onSession} onSaved={()=>setReload(value=>value+1)} />}
     {section.resource==='enquiries'&&permissions?.includes('enquiries:export')&&<EnquiryExport token={token} status={status} filters={dateFilters} onChange={value=>{setDateFilters(value);setPage(1)}} onSession={onSession} />}
     {editorError&&!editor&&<ErrorState>{editorError}</ErrorState>}
@@ -325,8 +328,8 @@ function ResourcePage({ section, token, permissions, onSession, onChanged }) {
         {section.resource==='enquiries'&&<label className="admin-filter">From<input type="date" value={dateFilters.from} onChange={event=>{setDateFilters({...dateFilters,from:event.target.value});setPage(1)}}/></label>}
         {section.resource==='enquiries'&&<label className="admin-filter">To<input type="date" value={dateFilters.to} onChange={event=>{setDateFilters({...dateFilters,to:event.target.value});setPage(1)}}/></label>}
       </div>
-      {section.resource==='enquiries'&&canWrite&&<div className="admin-record-selection-toolbar">
-        <label><input type="checkbox" aria-label="Select all enquiries on this page" checked={allSelected} onChange={event=>setSelectedIds(event.target.checked?currentRows.map(row=>String(row.id)):[])} /> Select all on this page</label>
+      {canDelete&&<div className="admin-record-selection-toolbar">
+        <label><input type="checkbox" aria-label={section.resource==='bookings'?'Select all bookings in records table':'Select all enquiries on this page'} checked={allSelected} onChange={event=>setSelectedIds(event.target.checked?currentRows.map(row=>String(row.id)):[])} /> Select all on this page</label>
         <span>{selectedIds.length} selected</span>
         <button type="button" className="admin-delete-button" disabled={!selectedIds.length||saving} onClick={()=>requestDelete(selectedIds)}>Delete selected</button>
       </div>}
@@ -335,17 +338,17 @@ function ResourcePage({ section, token, permissions, onSession, onChanged }) {
           : <>
             <div className="admin-table-scroll" role="region" aria-label={`${section.label} records`} tabIndex={0}>
               <table className="admin-table">
-                <thead><tr>{section.resource==='enquiries'&&canWrite&&<th scope="col"><span className="sr-only">Select</span></th>}{fields.map(([key, label]) => <th scope="col" key={key} aria-sort={sort === key ? (direction === 'asc' ? 'ascending' : 'descending') : undefined}>
+                <thead><tr>{canDelete&&<th scope="col"><span className="sr-only">Select</span></th>}{fields.map(([key, label]) => <th scope="col" key={key} aria-sort={sort === key ? (direction === 'asc' ? 'ascending' : 'descending') : undefined}>
                   {sortable[section.resource]?.includes(key) ? <button type="button" className="admin-sort" onClick={() => changeSort(key)}>{label}<span aria-hidden="true">{sort === key ? direction === 'asc' ? ' ↑' : ' ↓' : ' ↕'}</span></button> : label}
                 </th>)}{canWrite&&section.resource!=='media'&&<th scope="col">Actions</th>}</tr></thead>
                 <tbody>{(section.resource === 'settings' ? settingsRows : currentRows).map((row, index) => <tr key={row.id || row.setting_key || index}>
-                  {section.resource==='enquiries'&&canWrite&&<td><input type="checkbox" aria-label={`Select enquiry ${row.reference||row.id}`} checked={selectedSet.has(String(row.id))} onChange={()=>setSelectedIds(ids=>ids.includes(String(row.id))?ids.filter(id=>id!==String(row.id)):[...ids,String(row.id)])} /></td>}
+                  {canDelete&&<td><input type="checkbox" aria-label={section.resource==='bookings'?`Select booking ${row.booking_reference||row.id} in records table`:`Select enquiry ${row.reference||row.id}`} checked={selectedSet.has(String(row.id))} onChange={()=>setSelectedIds(ids=>ids.includes(String(row.id))?ids.filter(id=>id!==String(row.id)):[...ids,String(row.id)])} /></td>}
                   {fields.map(([key]) => <td key={key}>
                     {key === 'status' ? <Status value={row[key]} />
                       : key === 'hex_value' && /^#[\da-f]{6}$/i.test(row[key] || '') ? <span className="admin-colour-value"><i style={{ background: row[key] }} />{row[key]}</span>
                         : <span>{display(row[key], key)}</span>}
                   </td>)}
-                  {canWrite&&section.resource!=='media'&&<td><div className="admin-row-actions"><button type="button" className="admin-row-edit" onClick={()=>editRecord(row)}><Pencil size={14} /> {section.resource==='inventory'?'Adjust stock':'Edit'}</button>{section.resource==='enquiries'&&<button type="button" className="admin-delete-text" onClick={()=>requestDelete([row.id])}>Delete</button>}</div></td>}
+                  {canWrite&&section.resource!=='media'&&<td><div className="admin-row-actions"><button type="button" className="admin-row-edit" onClick={()=>editRecord(row)}><Pencil size={14} /> {section.resource==='inventory'?'Adjust stock':'Edit'}</button>{canDelete&&<button type="button" className="admin-delete-text" onClick={()=>requestDelete([row.id])}>Delete</button>}</div></td>}
                 </tr>)}</tbody>
               </table>
             </div>
@@ -356,11 +359,11 @@ function ResourcePage({ section, token, permissions, onSession, onChanged }) {
           </>}
     </section>
     {section.resource === 'settings' && <p className="admin-data-note">Only validated public business details are displayed. Environment and internal settings are excluded.</p>}
-    {deleteTarget&&<div className="admin-confirm-backdrop"><section role="dialog" aria-modal="true" aria-labelledby="enquiry-delete-title" className="admin-confirm-dialog">
-      <h3 id="enquiry-delete-title">Delete {deleteTarget.length} enquir{deleteTarget.length===1?'y':'ies'}?</h3>
-      <p>This permanently deletes the selected enquiries and their internal notes. This cannot be undone.</p>
+    {deleteTarget&&<div className="admin-confirm-backdrop"><section role="dialog" aria-modal="true" aria-labelledby="record-delete-title" className="admin-confirm-dialog">
+      <h3 id="record-delete-title">Delete {deleteTarget.length} {section.resource==='bookings'?`booking${deleteTarget.length===1?'':'s'}`:`enquir${deleteTarget.length===1?'y':'ies'}`}?</h3>
+      <p>{section.resource==='bookings'?'This permanently deletes the selected bookings and their booking history.':'This permanently deletes the selected enquiries and their internal notes.'} This cannot be undone.</p>
       {deleteError&&<p className="admin-editor-error" role="alert">{deleteError}</p>}
-      <div className="admin-editor-actions"><button type="button" className="admin-editor-cancel" disabled={saving} onClick={()=>setDeleteTarget(null)}>Cancel</button><button type="button" className="admin-delete-confirm" disabled={saving} onClick={confirmDelete}>{saving?'Deleting…':`Delete ${deleteTarget.length} enquir${deleteTarget.length===1?'y':'ies'}`}</button></div>
+      <div className="admin-editor-actions"><button type="button" className="admin-editor-cancel" disabled={saving} onClick={()=>setDeleteTarget(null)}>Cancel</button><button type="button" className="admin-delete-confirm" disabled={saving} onClick={confirmDelete}>{saving?'Deleting…':`Delete ${deleteTarget.length} ${section.resource==='bookings'?`booking${deleteTarget.length===1?'':'s'}`:`enquir${deleteTarget.length===1?'y':'ies'}`}`}</button></div>
     </section></div>}
   </>
 }

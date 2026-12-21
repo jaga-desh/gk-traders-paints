@@ -21,7 +21,7 @@ const schemas = {
   blog: [['title','Guide title','text',true],['slug','Stable URL slug','text',true],['excerpt','Short summary','textarea'],['body','Article text (plain text)','textarea',true],['coverImage','Cover image URL or approved path','text'],['seoTitle','SEO title','text'],['seoDescription','SEO description','textarea'],['publishedAt','Publication date (India time)','datetime'],['isPublished','Publish guide','checkbox']],
   enquiries: [['status','Enquiry status','select:enquiryStatus',true],['assignedTo','Assigned staff user ID','number'],['internalNote','Add internal note (staff only)','textarea']],
   customers: [['name','Customer name','text'],['phone','Telephone','text'],['email','Email','email'],['status','Account status','select:customerStatus']],
-  bookings: [['scheduledAt','Appointment date and time','datetime',true],['status','Appointment status','select:bookingStatus',true],['note','Internal update note','textarea']],
+  bookings: [['scheduledAt','Appointment date and time (IST)','datetime',true],['status','Appointment status','select:bookingStatus',true],['note','Internal update note','textarea']],
   loyalty: [['status','Membership status','select:customerStatus',true]],
   rewards: [['name','Reward name','text',true],['description','Description','textarea'],['pointsCost','Points cost','number',true],['status','Reward status','select:rewardStatus',true]],
   banners: [['heading','Banner heading','text',true],['description','Description','textarea'],['ctaLabel','Button label','text'],['ctaPath','Button URL or same-site path','url'],['mediaAssetId','Uploaded banner media asset ID','number'],['isEnabled','Publish banner','checkbox'],['sortOrder','Display order','number'],['startsAt','Start date','datetime'],['endsAt','End date','datetime']],
@@ -48,7 +48,7 @@ const formatValue = (field,value) => {
     if (typeof value === 'string') return value
     return value ? JSON.stringify(value,null,2) : ''
   }
-  if (field === 'startsAt' || field === 'endsAt' || field === 'publishedAt') return dateValue(value)
+  if (field === 'startsAt' || field === 'endsAt' || field === 'publishedAt' || field === 'scheduledAt') return dateValue(value)
   if (value == null) return ''
   return String(value)
 }
@@ -148,7 +148,15 @@ export default function AdminEditor({resource,label,record,mode,onSave,onCancel,
       if(type==='list'){data[key]=String(value||'').split(/\r?\n/).map(item=>item.trim()).filter(Boolean);continue}
       if(type==='ids'){data[key]=String(value||'').split(',').map(item=>item.trim()).filter(Boolean).map(item=>Number(item));continue}
       if(type==='datetime'){
-        if(value){data[key]=istInputToIso(value);if(!data[key])throw new Error(`Enter a valid India time for ${key}.`)}
+        if(value){
+          const iso=istInputToIso(value)
+          if(!iso)throw new Error(`Enter a valid India time for ${key}.`)
+          if(resource==='bookings'&&key==='scheduledAt'&&mode==='edit'){
+            const originalInput=databaseTimestampToIstInput(record.scheduled_at??record.scheduledAt)
+            if(!originalInput)throw new Error('The original appointment time is invalid. Close and reload this booking.')
+            if(value!==originalInput)data[key]=iso
+          }else data[key]=iso
+        }
         continue
       }
       if(type==='json'){if(value){try{data[key]=JSON.parse(value)}catch{throw new Error(`Check the JSON in ${key}.`)}}continue}

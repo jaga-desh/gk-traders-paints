@@ -110,7 +110,7 @@
 .admin-delete-button,.admin-delete-confirm { min-height:34px;padding:0 12px;border:1px solid #a94f3a;border-radius:8px;color:#fff;background:#9d4936;font:700 11px var(--font-sans);cursor:pointer; }
 .admin-delete-button:disabled,.admin-delete-confirm:disabled { opacity:.55;cursor:not-allowed; }
 .admin-row-actions { display:flex;align-items:center;gap:7px;flex-wrap:wrap; }
-.admin-delete-text { min-height:31px;padding:0 5px;border:0;color:#973e2f;background:transparent;font:700 11px var(--font-sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer; }
+.admin-delete-text { min-height:31px;padding:5px 10px;border:1px solid #cf9a8d;border-radius:8px;color:#973e2f;background:#fff7f4;font:700 11px var(--font-sans);cursor:pointer; }
 .admin-enquiry-notes { grid-column:1/-1;padding:14px;border:1px solid #e8e1d8;border-radius:10px;background:#fffdfa; }
 .admin-enquiry-notes h3 { margin:0 0 8px;font-size:12px; }
 .admin-enquiry-notes ul { display:grid;gap:8px;margin:0;padding:0;list-style:none; }
@@ -289,7 +289,7 @@
 .booking-admin-list { display:grid;gap:8px; }.booking-admin-row { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid #e1e6e7;border-radius:10px;background:#fff; }
 .booking-admin-row-main { display:flex;align-items:flex-start;gap:10px;min-width:0; }.booking-admin-details { display:grid;gap:5px;min-width:0; }.booking-admin-details>b { overflow-wrap:anywhere; }.booking-select-label { display:inline-flex;align-items:center;padding-top:3px; }
 .booking-admin-row span { color:#58676d;font-size:.88rem; }.booking-admin-row span:nth-of-type(2) { display:flex;align-items:center;gap:5px; }
-.booking-admin-contact .admin-delete-text { color:#973e2f; }.booking-admin-contact button { min-height:31px;padding:0 9px;border:1px solid #e3ded6;border-radius:8px;background:#fff;color:#45403a;font-size:11px;font-weight:700;cursor:pointer; }
+.booking-admin-contact button { min-height:31px;padding:0 9px;border:1px solid #e3ded6;border-radius:8px;background:#fff;color:#45403a;font-size:11px;font-weight:700;cursor:pointer; }.booking-admin-contact .admin-delete-text { color:#973e2f;border-color:#cf9a8d;background:#fff7f4; }
 .booking-admin-panel>.admin-record-selection-toolbar { margin:4px 0 10px;border:1px solid #e8e1d8;border-radius:8px; }
 .admin-enquiry-notes + .admin-editor-field { margin-top:0; }
 .booking-admin-contact { display:flex;align-items:center;gap:7px;flex-wrap:wrap; }.booking-admin-contact>a:first-child { width:38px;padding:6px; }.booking-admin-contact>a:last-of-type { color:#176744; }
