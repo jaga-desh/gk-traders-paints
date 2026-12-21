@@ -19,14 +19,18 @@ export function dbOptions(user = env.DB_USER, password = env.DB_PASSWORD) {
 }
 
 let pool
-export function database() {
-  if (!pool) pool = mysql.createPool({ ...dbOptions(), connectionLimit: 8, queueLimit: 32 })
-  return pool
-}
-
 export async function closeDatabase() {
   if (pool) await pool.end()
   pool = undefined
+}
+
+export function dbPoolOptions() {
+  return { ...dbOptions(), connectionLimit: 8, queueLimit: 32, maxIdle: 4, idleTimeout: 45000 }
+}
+
+export function database() {
+  if (!pool) pool = mysql.createPool(dbPoolOptions())
+  return pool
 }
 
 export async function withTransaction(db, work) {

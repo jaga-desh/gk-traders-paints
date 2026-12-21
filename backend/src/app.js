@@ -27,7 +27,7 @@ const defaultManagement = {
   listInventoryHistory,getManagedResource
 }
 
-export function createApp(data = store, adminData = adminStore, sessionManager = data === store ? databaseSessions : createMemorySessions(), management = defaultManagement) {
+export function createApp(data = store, adminData = adminStore, sessionManager = data === store ? databaseSessions : createMemorySessions(), management = defaultManagement, { allowUnmatched = false } = {}) {
   const app = express()
   app.locals.store = data
   app.locals.adminStore = adminData
@@ -55,6 +55,7 @@ export function createApp(data = store, adminData = adminStore, sessionManager =
   // Keep it bounded separately; readiness and all other API routes retain the shared limit.
   app.get('/api/health', limit(120, 1, 'api-liveness'), (req, res) => success(res, { status: 'alive' }))
   app.use('/api', limit(120, 1, 'api-general'), express.json({ limit: '32kb' }), apiRoutes())
-  app.use(notFound, handleError)
+  if (!allowUnmatched) app.use(notFound)
+  if (!allowUnmatched) app.use(handleError)
   return app
 }
