@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom'
+import { Shield } from 'lucide-react'
 import { useBusiness } from '../../context/Business'
 import { categoryLinks, services } from '../../utils/navigation'
 import { ColourRibbon } from '../paint/Patterns'
@@ -36,7 +37,8 @@ export default function Footer() {
         <div className="footer-end">
           <p>© {new Date().getFullYear()} {business.name || 'G.K. Traders Paints'}. {business.brandStatement || 'All rights reserved.'}</p>
           <nav aria-label="Legal and administration">
-            <Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms &amp; Conditions</Link><Link to="/admin/login">Admin Login</Link>
+            <Link to="/privacy">Privacy Policy</Link><Link to="/terms">Terms &amp; Conditions</Link>
+            <Link to="/admin/login" className="footer-admin-login"><Shield size={16} aria-hidden="true" />Admin Login</Link>
           </nav>
         </div>
       </div>
