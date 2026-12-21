@@ -48,6 +48,8 @@
 .footer-end nav .footer-admin-login:hover { background: #403b38; color: var(--color-white); text-decoration: none; box-shadow: 0 7px 16px #25252533; transform: translateY(-2px); }
 .footer-end nav .footer-admin-login:active { transform: translateY(0); }
 @media (min-width: 720px) { body:has(#nl-badge-frame) .footer-end nav { margin-right: clamp(0px, calc(1800px - 100vw), 205px); } }
+/* Keep the Netlify attribution clear of the fixed public action buttons. */
+body:has(#nl-badge-frame) .floating { bottom: max(84px, calc(env(safe-area-inset-bottom) + 84px)); }
 .floating { position: fixed; bottom: max(24px, calc(env(safe-area-inset-bottom) + 24px)); right: max(24px, calc(env(safe-area-inset-right) + 24px)); display: grid; gap: 12px; z-index: 30; }
 .floating > * { border-radius: 50%; width: 60px; height: 60px; justify-content: center; box-shadow: 0 5px 18px #291f162b; }
 .floating .back-to-top { display: none; }
