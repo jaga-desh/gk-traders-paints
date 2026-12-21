@@ -122,8 +122,7 @@
 .consult-panel { position:relative;display:grid;grid-template-columns:1.35fr .65fr;align-items:center;min-height:360px;padding:clamp(30px,5vw,70px);overflow:hidden;border-radius:32px;background:linear-gradient(110deg,#f0e9ff,#ffe4d1); }
 .consult-panel h2 { max-width:15em; }.consult-panel p:not(.eyebrow) { max-width:35em;color:var(--muted); }
 .consult-art { position:relative;display:grid;place-items:center;min-height:220px;color:#ac550e; }
-.consult-art .category-art { position:absolute;width:90%;height:100%;background-image:url('/images/categories.webp');background-size:400% 200%; }
-.consult-art svg { position:relative;filter:drop-shadow(2px 8px 6px #462b1a35);transform:rotate(-18deg); }
+.consult-art .consult-roller { position:absolute;width:90%;height:100%;object-fit:fill;filter:drop-shadow(2px 8px 6px #462b1a35); }
 .catalogue-section { background:#e5f7ff; }
 .catalogue-layout { grid-template-columns:1.1fr .9fr; }
 .catalogue-layout>div:first-child>p:not(.eyebrow) { max-width:35em;color:var(--muted); }
