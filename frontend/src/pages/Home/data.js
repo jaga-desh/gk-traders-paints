@@ -11,7 +11,7 @@ export const features = [
   ['AI Room Colour Visualizer','See new paint colours on your own walls.','/visualizer','swatches'],
   ['Colour Harmonies','Find colours that work together in the gallery.','/colours','swatches'],
   ['Before and After Comparison','Slide between your original photo and a painted preview.','/visualizer','interior-paints'],
-  ['Painter Booking','A simpler way to plan painting support.','/booking','brushes-and-tools'],
-  ['Loyalty Rewards','Discover the upcoming rewards programme.','/loyalty','primer'],
-  ['Digital Catalogue','A future home for the verified paint range.','/catalogue','swatches']
+  ['Painter Booking','Request a paint consultation or painter appointment for store confirmation.','/booking','brushes-and-tools'],
+  ['Loyalty Rewards','Register for membership; no rewards are listed at this time.','/loyalty','primer'],
+  ['Digital Catalogue','Browse the catalogue; product listings are currently unavailable.','/catalogue','swatches']
 ]
