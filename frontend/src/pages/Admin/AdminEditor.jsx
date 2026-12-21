@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
-import { request } from '../../services/api'
+import { apiUrl, request } from '../../services/api'
 import ProductDocuments from './ProductDocuments'
+import { makeProductMessage, whatsappUrl } from '../../utils/businessContact'
 
 const schemas = {
   products: [
@@ -19,8 +20,12 @@ const schemas = {
   blog: [['title','Guide title','text',true],['slug','Stable URL slug','text',true],['excerpt','Short summary','textarea'],['body','Article text (plain text)','textarea',true],['coverImage','Cover image URL or approved path','text'],['seoTitle','SEO title','text'],['seoDescription','SEO description','textarea'],['publishedAt','Publication date (India time)','datetime'],['isPublished','Publish guide','checkbox']],
   enquiries: [['status','Enquiry status','select:enquiryStatus',true],['assignedTo','Assigned staff user ID','number'],['internalNote','Internal note (staff only)','textarea']],
   customers: [['name','Customer name','text'],['phone','Telephone','text'],['email','Email','email'],['status','Account status','select:customerStatus']],
+  bookings: [['scheduledAt','Appointment date and time','datetime',true],['status','Appointment status','select:bookingStatus',true],['note','Internal update note','textarea']],
+  loyalty: [['status','Membership status','select:customerStatus',true]],
+  rewards: [['name','Reward name','text',true],['description','Description','textarea'],['pointsCost','Points cost','number',true],['status','Reward status','select:rewardStatus',true]],
+  banners: [['heading','Banner heading','text',true],['description','Description','textarea'],['ctaLabel','Button label','text'],['ctaPath','Button URL or same-site path','url'],['mediaAssetId','Uploaded banner media asset ID','number'],['isEnabled','Publish banner','checkbox'],['sortOrder','Display order','number'],['startsAt','Start date','datetime'],['endsAt','End date','datetime']],
   users: [['username','Username (4–32 letters, numbers, dots or underscores)','text',true],['displayName','Display name','text'],['email','Contact email (optional)','email'],['role','Role','select:roles',true],['status','Account status','select:customerStatus'],['password','Temporary password (14+ characters)','password']],
-  settings: [['name','Business name','text'],['tagline','Tagline','text'],['brandStatement','Brand statement','text'],['phone','Telephone','tel'],['secondaryPhone','Secondary telephone','tel'],['email','Email','email'],['addressLine','Address line','text'],['locality','Address continuation','text'],['mapsUrl','Google Maps place URL','url'],['mapsEmbedUrl','Google Maps embed URL','url'],['hours','Business hours','textarea'],['timezone','Timezone','text'],['openingHours','Weekly hours JSON','json'],['specialHours','Special hours JSON','json'],['instagram','Instagram URL','url'],['facebook','Facebook URL','url'],['youtube','YouTube URL','url'],['siteUrl','Public website URL','url']]
+  settings: [['name','Business name','text'],['tagline','Tagline','text'],['brandStatement','Brand statement','text'],['phone','Telephone','tel'],['secondaryPhone','Secondary telephone','tel'],['whatsapp','WhatsApp number','tel',true],['whatsappEnabled','Enable WhatsApp','checkbox'],['whatsappGeneralMessage','General enquiry message','textarea'],['whatsappProductMessage','Product enquiry message ({product}, {brand}, {size}, {colour})','textarea'],['calculatorWastagePercent','Calculator generic wastage default (%)','decimal'],['calculatorLabourRate','Calculator labour rate (INR per m²)','decimal'],['calculatorTaxPercent','Calculator tax rate (%)','decimal'],['calculatorDisclaimer','Calculator estimate disclaimer','textarea'],['email','Email','email'],['addressLine','Address line','text'],['locality','Address continuation','text'],['mapsUrl','Google Maps place URL','url'],['mapsEmbedUrl','Google Maps embed URL','url'],['hours','Business hours','textarea'],['timezone','Timezone','text'],['openingHours','Weekly hours JSON','json'],['specialHours','Special hours JSON','json'],['instagram','Instagram URL','url'],['facebook','Facebook URL','url'],['youtube','YouTube URL','url'],['siteUrl','Public website URL','url']]
 }
 
 const choices = {
@@ -30,6 +35,8 @@ const choices = {
   discountType: [['percentage','Percentage'],['fixed','Fixed amount'],['none','No discount']],
   enquiryStatus: [['new','New'],['in_progress','In progress'],['resolved','Resolved'],['closed','Closed']],
   customerStatus: [['active','Active'],['disabled','Disabled']],
+  bookingStatus:[['pending','Pending'],['confirmed','Confirmed'],['cancelled','Cancelled'],['completed','Completed']],
+  rewardStatus:[['draft','Draft'],['active','Active'],['retired','Retired']],
   roles: [['store_admin','Store administrator'],['product_manager','Product manager'],['customer_support','Customer support'],['content_manager','Content manager'],['read_only','Read only'],['admin','Administrator'],['super_admin','Super administrator']]
 }
 const dateValue = value => {
@@ -102,13 +109,30 @@ function VariantsPanel({product,token}) {
 export default function AdminEditor({resource,label,record,mode,onSave,onCancel,saving,error,token}) {
   const [values,setValues]=useState(()=>Object.fromEntries((schemas[resource]||[]).map(([key])=>{
     const source=resource==='settings' ? record?.[key] : record?.[key] ?? record?.[key.replace(/[A-Z]/g,char=>'_'+char.toLowerCase())]
-    const defaults={status:['categories','brands','users','customers'].includes(resource)?'active':'draft',discountType:'none',featured:false,stockTrackingEnabled:false}
-    if(['featured','stockTrackingEnabled','isPublished'].includes(key))return [key,source===true||source===1||source==='1']
+    const defaults={status:['categories','brands','users','customers','loyalty'].includes(resource)?'active':resource==='bookings'?'pending':'draft',discountType:'none',featured:false,stockTrackingEnabled:false,isEnabled:false}
+    if(['featured','stockTrackingEnabled','isPublished','isEnabled'].includes(key))return [key,source===true||source===1||source==='1']
     return [key,key==='status'&&!source ? defaults.status : formatValue(key,source ?? defaults[key] ?? '')]
   })))
   const [confirmPublish,setConfirmPublish]=useState(false)
   const [localError,setLocalError]=useState('')
   const [dirty,setDirty]=useState(false)
+  const [bannerPreview,setBannerPreview]=useState('')
+  const [productOptions,setProductOptions]=useState(null)
+  useEffect(()=>{
+    if(resource!=='products')return
+    const controller=new AbortController()
+    request('/admin/products/options',{token,signal:controller.signal}).then(setProductOptions).catch(()=>{if(!controller.signal.aborted)setProductOptions(null)})
+    return()=>controller.abort()
+  },[resource,token])
+  useEffect(()=>{
+    if(resource!=='banners'||!values.mediaAssetId){setBannerPreview('');return}
+    const controller=new AbortController();let objectUrl=''
+    fetch(apiUrl(`/admin/media/${values.mediaAssetId}/preview`),{headers:{Authorization:'Bearer '+token},signal:controller.signal})
+      .then(response=>{if(!response.ok)throw new Error('Preview unavailable');return response.blob()})
+      .then(blob=>{objectUrl=URL.createObjectURL(blob);setBannerPreview(objectUrl)})
+      .catch(()=>{if(!controller.signal.aborted)setBannerPreview('')})
+    return ()=>{controller.abort();if(objectUrl)URL.revokeObjectURL(objectUrl)}
+  },[resource,values.mediaAssetId,token])
   useEffect(()=>{
     if(!dirty)return
     const warn=event=>{event.preventDefault();event.returnValue=''}
@@ -123,7 +147,7 @@ export default function AdminEditor({resource,label,record,mode,onSave,onCancel,
     for(const [key,,type] of fields){
       const value=values[key]
       if(type==='checkbox'){data[key]=Boolean(value);continue}
-      if(type==='number') {if(value!=='') data[key]=Number(value);else if(key==='assignedTo'||key==='recommendedCoats')data[key]=null;continue}
+      if(type==='number') {if(value!=='') data[key]=Number(value);else if(['assignedTo','recommendedCoats','mediaAssetId'].includes(key))data[key]=null;continue}
       if(type==='list'){data[key]=String(value||'').split(/\r?\n/).map(item=>item.trim()).filter(Boolean);continue}
       if(type==='ids'){data[key]=String(value||'').split(',').map(item=>item.trim()).filter(Boolean).map(item=>Number(item));continue}
       if(type==='datetime'){if(value) data[key]=new Date(value+':00+05:30').toISOString();continue}
@@ -138,7 +162,7 @@ export default function AdminEditor({resource,label,record,mode,onSave,onCancel,
   async function submit(event){
     event.preventDefault()
     setLocalError('')
-    if(values.status==='published' && record?.status!=='published') {setConfirmPublish(true);return}
+    if((values.status==='published'&&record?.status!=='published')||(resource==='banners'&&values.isEnabled&&!record?.is_enabled)) {setConfirmPublish(true);return}
     await save()
   }
   async function save(){
@@ -153,12 +177,26 @@ export default function AdminEditor({resource,label,record,mode,onSave,onCancel,
         const mustFill=Boolean(required||(resource==='users'&&mode==='create'&&['username','role','password'].includes(key)))
         const id=`admin-field-${key}`
         const value=values[key]
+        if(resource==='products'&&['brandId','categoryId'].includes(key)&&productOptions){
+          const options=productOptions[key==='brandId'?'brands':'categories']||[]
+          return <label className="admin-editor-field" key={key} htmlFor={id}><span>{title} *</span><select id={id} required value={value} onChange={event=>change(key,event.target.value)}><option value="">Choose {key==='brandId'?'brand':'category'}</option>{options.map(item=><option key={item.id} value={item.id}>{item.name} ({item.slug})</option>)}</select></label>
+        }
         if(type==='checkbox')return <label className="admin-editor-check" key={key}><input id={id} type="checkbox" checked={Boolean(value)} onChange={event=>change(key,event.target.checked)} /><span>{title}</span></label>
         if(type.startsWith('select:'))return <label className="admin-editor-field" key={key} htmlFor={id}><span>{title}{mustFill?' *':''}</span><select id={id} value={value} required={mustFill} onChange={event=>change(key,event.target.value)}>{(choices[type.slice(7)]||[]).map(([option,name])=><option value={option} key={option}>{name}</option>)}</select></label>
         const inputType=type==='datetime'?'datetime-local':type==='decimal'?'number':type==='json'||type==='textarea'?'textarea':type==='list'||type==='ids'?'textarea':type==='color'?'text':type
         return <label className={'admin-editor-field'+(['textarea','json','list'].includes(type)?' wide':'')} key={key} htmlFor={id}><span>{title}{mustFill?' *':''}</span>{inputType==='textarea'?<textarea id={id} value={value} required={mustFill} rows={type==='json'?5:3} onChange={event=>change(key,event.target.value)} />:<input id={id} type={inputType} value={value} required={mustFill} min={type==='number'||type==='decimal'?'0':undefined} step={key==='priceInr'||key==='discountValue'||key==='minimumPurchaseInr'||key==='maximumDiscountInr'?'0.01':type==='decimal'?'0.001':type==='number'?'1':undefined} maxLength={type==='text'||type==='email'||type==='url'||type==='tel'?500:undefined} readOnly={key==='slug'&&mode==='edit'} onChange={event=>change(key,event.target.value)} />}</label>
       })}
+      {resource==='settings' && <div className="admin-editor-field wide" aria-live="polite">
+        <span>WhatsApp link preview</span>
+        <p>General enquiry · {values.whatsappGeneralMessage || 'Use the default general enquiry message.'}</p>
+        {values.whatsappEnabled && whatsappUrl(values.whatsapp,values.whatsappGeneralMessage || undefined)
+          ? <a className="pill outlined" href={whatsappUrl(values.whatsapp,values.whatsappGeneralMessage || undefined)} target="_blank" rel="noopener noreferrer">Test WhatsApp link</a>
+          : <small>Enable WhatsApp and enter a valid international phone number to preview the link.</small>}
+        {values.whatsappEnabled && whatsappUrl(values.whatsapp, makeProductMessage({ name:'Example paint', brand:'G.K. Traders Paints' }, { size:'4 L', colour:'Ivory' }, values.whatsappProductMessage)) && <a className="pill outlined" href={whatsappUrl(values.whatsapp, makeProductMessage({ name:'Example paint', brand:'G.K. Traders Paints' }, { size:'4 L', colour:'Ivory' }, values.whatsappProductMessage))} target="_blank" rel="noopener noreferrer">Test product link</a>}
+      </div>}
+      {resource==='banners'&&<div className="admin-editor-field wide" aria-live="polite"><span>Banner preview</span>{bannerPreview?<img src={bannerPreview} alt="Private preview of the selected homepage banner" style={{maxWidth:'100%',maxHeight:260,objectFit:'contain'}}/>:<small>Upload an image in the Media library, then enter its media asset ID. Draft banners stay private.</small>}</div>}
       {mode==='edit'&&record?.updated_at&&<p className="admin-editor-version">Last saved {new Date(record.updated_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}. Concurrent edits are detected.</p>}
+      {resource==='products'&&<details className="admin-editor-field wide"><summary>Preview product before publishing</summary><h3>{values.name||'Untitled product'}</h3><p>{values.description||'Description unavailable'}</p><p>Pack sizes: {values.packaging||'Not provided'}</p><p>Price: {values.priceInr?`INR ${values.priceInr}`:'Not provided'}</p><p>Coverage: {values.coverage||'Not provided'}</p><small>Preview only. Publication requires the confirmation dialog.</small></details>}
       {(localError||error)&&<p className="admin-editor-error" role="alert">{localError||error}</p>}
       <div className="admin-editor-actions"><button type="button" className="admin-editor-cancel" disabled={saving} onClick={cancel}>Cancel</button><button type="submit" className="admin-editor-save" disabled={saving}>{saving?'Saving…':mode==='create'?'Save record':'Save changes'}</button></div>
     </form>

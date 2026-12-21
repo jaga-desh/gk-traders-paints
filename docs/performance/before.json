@@ -1,0 +1,531 @@
+{
+  "label": "before",
+  "environment": {
+    "browser": "Playwright Chromium headless",
+    "viewport": "390x844 mobile and 1440x900 desktop",
+    "network": "local loopback",
+    "motion": "reduced",
+    "cache": "fresh browser context per page",
+    "sampleCount": 1
+  },
+  "bundle": {
+    "jsBytes": 2724940,
+    "jsGzipBytes": 670242,
+    "largest": [
+      {
+        "name": "roomSegmentation.worker-COLY75AE.js",
+        "bytes": 850330,
+        "gzipBytes": 131037
+      },
+      {
+        "name": "index-ChqIEWPi.js",
+        "bytes": 577017,
+        "gzipBytes": 160905
+      },
+      {
+        "name": "three-core-C3sDzZx_.js",
+        "bytes": 384549,
+        "gzipBytes": 101753
+      },
+      {
+        "name": "three-renderer-MiV5DdN9.js",
+        "bytes": 365030,
+        "gzipBytes": 88242
+      },
+      {
+        "name": "useMotion-AWf_ARd9.js",
+        "bytes": 173813,
+        "gzipBytes": 54820
+      },
+      {
+        "name": "Reveal-B6QWub2p.js",
+        "bytes": 149355,
+        "gzipBytes": 51944
+      },
+      {
+        "name": "GLTFLoader-NKo80rC3.js",
+        "bytes": 46441,
+        "gzipBytes": 13543
+      },
+      {
+        "name": "chevron-right-CuSwOwoT.js",
+        "bytes": 42950,
+        "gzipBytes": 15438
+      },
+      {
+        "name": "About-CJGJ_CEJ.js",
+        "bytes": 34392,
+        "gzipBytes": 9308
+      },
+      {
+        "name": "Visualizer-bg5hjY5W.js",
+        "bytes": 26084,
+        "gzipBytes": 10013
+      },
+      {
+        "name": "SceneContainer-Dlgjd53b.js",
+        "bytes": 13004,
+        "gzipBytes": 5113
+      },
+      {
+        "name": "AdaptiveCanvas-B-xKrz9c.js",
+        "bytes": 8806,
+        "gzipBytes": 3497
+      }
+    ]
+  },
+  "pages": [
+    {
+      "path": "/",
+      "width": 390,
+      "lcpMs": 616,
+      "cls": 0.0824149962236922,
+      "shifts": [
+        {
+          "value": 0.06527818332921542,
+          "sources": [
+            {
+              "selector": "MAIN",
+              "previousRect": {
+                "x": 0,
+                "y": 69,
+                "width": 390,
+                "height": 775,
+                "top": 69,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              },
+              "currentRect": {
+                "x": 0,
+                "y": 129,
+                "width": 390,
+                "height": 715,
+                "top": 129,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ],
+      "domContentLoadedMs": 178.60000002384186,
+      "loadMs": 178.89999997615814,
+      "transferBytes": 1385186,
+      "jsTransferBytes": 500359,
+      "resourceCount": 29,
+      "tfjsRequested": false,
+      "jsHeapBytes": 6405052
+    },
+    {
+      "path": "/products",
+      "width": 390,
+      "lcpMs": 344,
+      "cls": 0.10532906872599447,
+      "shifts": [
+        {
+          "value": 0.10532906872599447,
+          "sources": [
+            {
+              "selector": "MAIN",
+              "previousRect": {
+                "x": 0,
+                "y": 69,
+                "width": 390,
+                "height": 775,
+                "top": 69,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              },
+              "currentRect": {
+                "x": 0,
+                "y": 129,
+                "width": 390,
+                "height": 715,
+                "top": 129,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              }
+            },
+            {
+              "selector": "products-category-showcase wrap",
+              "previousRect": {
+                "x": 19.5,
+                "y": 839.203125,
+                "width": 351,
+                "height": 4.796875,
+                "top": 839.203125,
+                "right": 370.5,
+                "bottom": 844,
+                "left": 19.5
+              },
+              "currentRect": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "previousRect": {
+                "x": 137.625,
+                "y": 104.6875,
+                "width": 14.1875,
+                "height": 2,
+                "top": 104.6875,
+                "right": 151.8125,
+                "bottom": 106.6875,
+                "left": 137.625
+              },
+              "currentRect": {
+                "x": 147.546875,
+                "y": 104.6875,
+                "width": 18.15625,
+                "height": 2,
+                "top": 104.6875,
+                "right": 165.703125,
+                "bottom": 106.6875,
+                "left": 147.546875
+              }
+            }
+          ]
+        }
+      ],
+      "domContentLoadedMs": 123.19999998807907,
+      "loadMs": 123.30000001192093,
+      "transferBytes": 1098492,
+      "jsTransferBytes": 500359,
+      "resourceCount": 30,
+      "tfjsRequested": false,
+      "jsHeapBytes": 5864668
+    },
+    {
+      "path": "/catalogue",
+      "width": 390,
+      "lcpMs": 444,
+      "cls": 0.06527818332921542,
+      "shifts": [
+        {
+          "value": 0.06527818332921542,
+          "sources": [
+            {
+              "selector": "MAIN",
+              "previousRect": {
+                "x": 0,
+                "y": 69,
+                "width": 390,
+                "height": 775,
+                "top": 69,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              },
+              "currentRect": {
+                "x": 0,
+                "y": 129,
+                "width": 390,
+                "height": 715,
+                "top": 129,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              }
+            },
+            {
+              "previousRect": {
+                "x": 137.625,
+                "y": 104.6875,
+                "width": 14.1875,
+                "height": 2,
+                "top": 104.6875,
+                "right": 151.8125,
+                "bottom": 106.6875,
+                "left": 137.625
+              },
+              "currentRect": {
+                "x": 147.546875,
+                "y": 104.6875,
+                "width": 18.15625,
+                "height": 2,
+                "top": 104.6875,
+                "right": 165.703125,
+                "bottom": 106.6875,
+                "left": 147.546875
+              }
+            }
+          ]
+        }
+      ],
+      "domContentLoadedMs": 120.5,
+      "loadMs": 120.60000002384186,
+      "transferBytes": 609929,
+      "jsTransferBytes": 500359,
+      "resourceCount": 30,
+      "tfjsRequested": false,
+      "jsHeapBytes": 5773596
+    },
+    {
+      "path": "/visualizer",
+      "width": 390,
+      "lcpMs": 360,
+      "cls": 0.9369489981166695,
+      "shifts": [
+        {
+          "value": 0.8700129529814582,
+          "sources": [
+            {
+              "selector": "site-footer",
+              "previousRect": {
+                "x": 0,
+                "y": 121.8125,
+                "width": 390,
+                "height": 722.1875,
+                "top": 121.8125,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              },
+              "currentRect": {
+                "x": 0,
+                "y": 818.171875,
+                "width": 390,
+                "height": 25.828125,
+                "top": 818.171875,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              }
+            },
+            {
+              "selector": "MAIN",
+              "previousRect": {
+                "x": 0,
+                "y": 69,
+                "width": 390,
+                "height": 24.8125,
+                "top": 69,
+                "right": 390,
+                "bottom": 93.8125,
+                "left": 0
+              },
+              "currentRect": {
+                "x": 0,
+                "y": 129,
+                "width": 390,
+                "height": 661.171875,
+                "top": 129,
+                "right": 390,
+                "bottom": 790.171875,
+                "left": 0
+              }
+            },
+            {
+              "selector": "footer-content",
+              "previousRect": {
+                "x": 0,
+                "y": 162.8125,
+                "width": 390,
+                "height": 681.1875,
+                "top": 162.8125,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              },
+              "currentRect": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        },
+        {
+          "value": 0.06669798381662585,
+          "sources": [
+            {
+              "selector": "rv-privacy",
+              "previousRect": {
+                "x": 19.5,
+                "y": 705.890625,
+                "width": 351,
+                "height": 40.28125,
+                "top": 705.890625,
+                "right": 370.5,
+                "bottom": 746.171875,
+                "left": 19.5
+              },
+              "currentRect": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "selector": "[object SVGAnimatedString]",
+              "previousRect": {
+                "x": 0,
+                "y": 818.171875,
+                "width": 390,
+                "height": 25.828125,
+                "top": 818.171875,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              },
+              "currentRect": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ],
+      "domContentLoadedMs": 129.69999998807907,
+      "loadMs": 129.89999997615814,
+      "transferBytes": 1188021,
+      "jsTransferBytes": 510672,
+      "resourceCount": 33,
+      "tfjsRequested": false,
+      "jsHeapBytes": 6137748
+    },
+    {
+      "path": "/",
+      "width": 1440,
+      "lcpMs": 388,
+      "cls": 0.03791431608474795,
+      "shifts": [
+        {
+          "value": 0.03443418872974537,
+          "sources": [
+            {
+              "selector": "MAIN",
+              "previousRect": {
+                "x": 0,
+                "y": 88.828125,
+                "width": 1440,
+                "height": 811.171875,
+                "top": 88.828125,
+                "right": 1440,
+                "bottom": 900,
+                "left": 0
+              },
+              "currentRect": {
+                "x": 0,
+                "y": 124.828125,
+                "width": 1440,
+                "height": 775.171875,
+                "top": 124.828125,
+                "right": 1440,
+                "bottom": 900,
+                "left": 0
+              }
+            },
+            {
+              "selector": "main-nav",
+              "previousRect": {
+                "x": 383.40625,
+                "y": 56.390625,
+                "width": 655.96875,
+                "height": 47.046875,
+                "top": 56.390625,
+                "right": 1039.375,
+                "bottom": 103.4375,
+                "left": 383.40625
+              },
+              "currentRect": {
+                "x": 333.28125,
+                "y": 56.390625,
+                "width": 759.671875,
+                "height": 47.046875,
+                "top": 56.390625,
+                "right": 1092.953125,
+                "bottom": 103.4375,
+                "left": 333.28125
+              }
+            },
+            {
+              "selector": "header-actions",
+              "previousRect": {
+                "x": 1151.109375,
+                "y": 56.90625,
+                "width": 202.484375,
+                "height": 46,
+                "top": 56.90625,
+                "right": 1353.59375,
+                "bottom": 102.90625,
+                "left": 1151.109375
+              },
+              "currentRect": {
+                "x": 1154.5625,
+                "y": 56.90625,
+                "width": 199.03125,
+                "height": 46,
+                "top": 56.90625,
+                "right": 1353.59375,
+                "bottom": 102.90625,
+                "left": 1154.5625
+              }
+            }
+          ]
+        }
+      ],
+      "domContentLoadedMs": 119.69999998807907,
+      "loadMs": 119.90000003576279,
+      "transferBytes": 1385186,
+      "jsTransferBytes": 500359,
+      "resourceCount": 29,
+      "tfjsRequested": false,
+      "jsHeapBytes": 6537076
+    }
+  ],
+  "api": {
+    "/api/health/ready": {
+      "medianMs": 7.892100000000937,
+      "status": 200
+    },
+    "/api/categories": {
+      "medianMs": 6.65769999999975,
+      "status": 200
+    },
+    "/api/brands": {
+      "medianMs": 8.856999999999971,
+      "status": 200
+    },
+    "/api/products": {
+      "medianMs": 9.592899999999645,
+      "status": 200
+    },
+    "/api/catalogue/products": {
+      "medianMs": 9.834499999999025,
+      "status": 200
+    }
+  },
+  "ai": {
+    "wallDetectionMs": null,
+    "modelTransferBytes": null,
+    "error": "response.body: Response body is unavailable"
+  }
+}

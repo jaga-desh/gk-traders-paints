@@ -44,7 +44,7 @@ function BusinessHours({ business }) {
 function ContactCards({ business }) {
   const phone = normalizePhone(business.phone)
   const second = normalizePhone(business.secondaryPhone)
-  const whatsApp = whatsappUrl(business.whatsapp)
+  const whatsApp = business.whatsappEnabled !== false ? whatsappUrl(business.whatsapp, business.whatsappGeneralMessage) : ''
   const email = typeof business.email === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(business.email) ? business.email : ''
   const address = [business.addressLine, business.locality, business.city, business.district, business.state, business.postalCode, business.country].filter(Boolean).join(', ') || business.location
   const map = mapsUrl(business.mapsUrl)
@@ -157,7 +157,7 @@ export default function Contact() {
     } finally { busy.current = false }
   }
   const whatsAppMessage = message.trim() || 'Hello G.K Traders Paints, I would like to enquire about your paint products.'
-  const whatsApp = whatsappUrl(business.whatsapp, whatsAppMessage)
+  const whatsApp = business.whatsappEnabled !== false ? whatsappUrl(business.whatsapp, whatsAppMessage) : ''
   const draftLabel = contexts.estimate ? 'Edit your estimate enquiry draft' : contexts.offer ? 'Edit your offer enquiry draft' : contexts.product ? 'Edit your enquiry draft' : contexts.colour ? 'Edit your colour enquiry draft' : 'Enquiry message'
   function reset() {
     if ((form.name || form.phone || form.email || message) && !window.confirm('Clear this enquiry draft?')) return
@@ -171,7 +171,7 @@ export default function Contact() {
     <div className="contact-form-card">{status === 'success' && confirmation ? <div className="contact-success" role="status"><span>✓</span><h2>Thank you for contacting G.K Traders Paints.</h2><p>Your {enquiryTypes.find(([key]) => key === confirmation.type)?.[1].toLowerCase() || 'enquiry'} was received.</p><p>Enquiry reference: <strong>{confirmation.reference}</strong></p>{confirmation.offerStatus === 'expired' && <p>The referenced offer has expired. The store must confirm any current options.</p>}<div><Link to="/products">Continue browsing products</Link><Link to="/colours">Explore colours</Link><Link to="/">Return to homepage</Link></div></div> : <form className="contact-form" ref={formRef} onSubmit={submit} noValidate>
       <div className="contact-form-heading"><h3>Your enquiry</h3><button type="button" onClick={reset}>Reset form</button></div>
       <div className="contact-fields"><label>Customer name <em>*</em><input autoComplete="name" value={form.name} maxLength="120" onChange={e => update('name',e.target.value)} aria-invalid={Boolean(errors.name)} aria-describedby={errors.name ? 'contact-name-error' : undefined} data-invalid={Boolean(errors.name)} placeholder="Your full name" /></label>{errors.name && <small id="contact-name-error" className="contact-field-error">{errors.name}</small>}
-      <label>Preferred contact method <em>*</em><select value={form.contactMethod} onChange={e => update('contactMethod',e.target.value)}><option value="phone">Phone call</option><option value="email">Email</option><option value="whatsapp">WhatsApp</option></select></label>
+      <label>Preferred contact method <em>*</em><select value={form.contactMethod} onChange={e => update('contactMethod',e.target.value)}><option value="phone">Phone call</option><option value="email">Email</option>{business.whatsappEnabled !== false && <option value="whatsapp">WhatsApp</option>}</select></label>
       {form.contactMethod === 'email' ? <><label>Email address <em>*</em><input type="email" autoComplete="email" value={form.email} maxLength="254" onChange={e => update('email',e.target.value)} aria-invalid={Boolean(errors.email)} aria-describedby={errors.email ? 'contact-email-error' : undefined} data-invalid={Boolean(errors.email)} placeholder="you@example.com" /></label>{errors.email && <small id="contact-email-error" className="contact-field-error">{errors.email}</small>}</>
         : <><label>Phone number <em>*</em><input type="tel" autoComplete="tel" value={form.phone} maxLength="25" onChange={e => update('phone',e.target.value)} aria-invalid={Boolean(errors.phone)} aria-describedby={errors.phone ? 'contact-phone-error' : undefined} data-invalid={Boolean(errors.phone)} placeholder="+91 98765 43210" /></label>{errors.phone && <small id="contact-phone-error" className="contact-field-error">{errors.phone}</small>}</>}
       <label>Enquiry type <em>*</em><select value={type} onChange={e => { setType(e.target.value); setRequestKey(crypto.randomUUID()) }}>{enquiryTypes.map(([key,label]) => <option key={key} value={key}>{label}</option>)}</select></label>

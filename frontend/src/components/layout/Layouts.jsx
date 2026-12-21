@@ -16,7 +16,7 @@ function FloatingActions() {
   }
   return <div className="floating">
     <IconButton label="Back to top" className="back-to-top" onClick={up}><ArrowUp size={20} /></IconButton>
-    <WhatsApp number={business.whatsapp} compact />
+    {business.whatsappEnabled !== false && <WhatsApp number={business.whatsapp} message={business.whatsappGeneralMessage} compact className="floating-whatsapp" />}
   </div>
 }
 

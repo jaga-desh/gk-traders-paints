@@ -4,6 +4,7 @@ import { Link, useParams } from 'react-router-dom'
 import { Breadcrumbs, CategoryArt, ErrorState, LoadingSkeleton, Modal } from '../../components/ui'
 import { useCatalogue } from '../../context/Catalogue'
 import { useBusiness } from '../../context/Business'
+import { makeProductMessage, whatsappUrl } from '../../utils/businessContact'
 import CompareDialog from '../../components/catalogue/CompareDialog'
 import ProductCard from '../../components/catalogue/ProductCard'
 import { request } from '../../services/api'
@@ -104,7 +105,8 @@ export default function ProductDetails() {
   const price = variant ? variant.priceInr : product.variants?.length ? null : product.priceInr
   const saved = favourites.includes(product.id), compared = compareIds.includes(product.id)
   const enquiry = productEnquiryUrl(product, { size, colour, variant: variant?.code })
-  const whatsapp = business.whatsapp ? 'https://wa.me/' + business.whatsapp + '?text=' + encodeURIComponent('I would like to ask about ' + product.name + (size ? ', ' + size : '') + (colour ? ', ' + colour : '') + '.') : null
+  const whatsapp = business.whatsappEnabled !== false
+    ? whatsappUrl(business.whatsapp, makeProductMessage(product, { size, colour }, business.whatsappProductMessage)) : ''
   async function share() {
     try {
       if (navigator.share) await navigator.share({ title: product.name, url: location.href })

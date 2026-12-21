@@ -6,6 +6,7 @@ export default [
   { ignores: ['**/dist/**', '**/node_modules/**', '**/uploads/**', 'test-results/**', 'playwright-report/**', 'coverage/**'] },
   js.configs.recommended,
   { files: ['**/*.js'], languageOptions: { globals: globals.node } },
+  { files: ['frontend/scripts/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },
   { files: ['tests/e2e/**/*.js'], languageOptions: { globals: globals.browser } },
   {
     files: ['frontend/src/**/*.{js,jsx}'],

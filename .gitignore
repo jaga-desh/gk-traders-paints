@@ -2,8 +2,10 @@ node_modules/
 dist/
 coverage/
 .vite/
+.vitest/
 playwright-report/
 test-results/
+test-results-*/
 logs/
 *.log
 *.tsbuildinfo

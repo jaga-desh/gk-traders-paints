@@ -43,7 +43,8 @@ for (const [width, height] of [[320,680],[360,800],[390,844],[430,900],[768,1024
     const businessInfo = page.locator('.info-bar')
     await expect(businessInfo).toBeVisible()
     await expect(businessInfo.getByRole('link', { name: '7010499526' })).toHaveAttribute('href', 'tel:+7010499526')
-    await expect(businessInfo).toContainText('Srivilliputhur')
+    await expect(businessInfo).not.toContainText('Srivilliputhur')
+    await expect(page.locator('footer')).toContainText('Srivilliputhur')
     await expect(page.locator('.floating .whatsapp')).toHaveCount(0)
     const issues = await page.evaluate(() => {
       const failed = []

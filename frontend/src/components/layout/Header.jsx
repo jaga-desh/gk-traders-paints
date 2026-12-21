@@ -55,7 +55,11 @@ function Dropdown({ name, active, open, change, children }) {
     })
   }
   return <div className={'dropdown ' + name.toLowerCase()} onKeyDown={keys}
-    onBlur={e => { if (expanded && !e.currentTarget.contains(e.relatedTarget)) change('') }}>
+    onBlur={event => {
+      const dropdown = event.currentTarget
+      if (dropdown.contains(event.relatedTarget)) return
+      queueMicrotask(() => { if (!dropdown.contains(document.activeElement)) change('') })
+    }}>
     <button className={'nav-trigger' + (active ? ' current' : '')} ref={trigger} type="button"
       aria-controls={name + '-links'} aria-expanded={expanded} onClick={() => change(expanded ? '' : name)}>
       {name}<ChevronDown size={15} aria-hidden="true" />
@@ -64,7 +68,7 @@ function Dropdown({ name, active, open, change, children }) {
   </div>
 }
 
-function Drawer({ close, search, whatsapp }) {
+function Drawer({ close, search, whatsapp, whatsappEnabled, whatsappMessage }) {
   return <>
     <div className="dialog-row"><Logo compact onClick={close} />
       <IconButton label="Close menu" data-initial-focus onClick={close}><X /></IconButton>
@@ -81,13 +85,13 @@ function Drawer({ close, search, whatsapp }) {
       {navLinks(mainLinks.slice(2), close)}
       <Accordion title="More">{navLinks(services, close)}</Accordion>
     </nav>
-    <WhatsApp className="drawer-whatsapp" number={whatsapp} />
+    {whatsappEnabled && <WhatsApp className="drawer-whatsapp" number={whatsapp} message={whatsappMessage} />}
   </>
 }
 
 export default function Header() {
   const { pathname } = useLocation()
-  const { business: { whatsapp } } = useBusiness()
+  const { business: { whatsapp, whatsappEnabled = true, whatsappGeneralMessage } } = useBusiness()
   const [open, setOpen] = useState('')
   const [overlay, setOverlay] = useState('')
   const header = useRef(null)
@@ -95,7 +99,6 @@ export default function Header() {
   const search = () => { setOpen(''); setOverlay('search') }
 
   useLayoutEffect(() => {
-    setOpen('')
     setOverlay('')
   }, [pathname])
 
@@ -133,14 +136,14 @@ export default function Header() {
           <Dropdown name="Products" active={productActive} open={open} change={setOpen}>
             <ProductMenu close={close} />
           </Dropdown>
-          {navLinks(mainLinks.slice(2, whatsapp ? undefined : -1), close)}
+          {navLinks(mainLinks.slice(2, whatsapp && whatsappEnabled ? undefined : -1), close)}
           <Dropdown name="More" active={moreActive} open={open} change={setOpen}>
             {navLinks(services, close)}
           </Dropdown>
         </nav>
         <div className="header-actions">
           <IconButton label="Search" aria-haspopup="dialog" onClick={search}><Magnifier size={21} /></IconButton>
-          {whatsapp ? <WhatsApp number={whatsapp} /> :
+          {whatsapp && whatsappEnabled ? <WhatsApp number={whatsapp} message={whatsappGeneralMessage} /> :
             <SecondaryButton to="/contact" onClick={close} className={'contact-cta' + (pathname === '/contact' ? ' current' : '')}>
               Contact Us <ArrowUpRight size={17} />
             </SecondaryButton>}
@@ -150,7 +153,7 @@ export default function Header() {
       </div>
     </header>
     <Modal label="Navigation" className="drawer" open={overlay === 'drawer'} onClose={close}>
-      <Drawer close={close} search={search} whatsapp={whatsapp} />
+      <Drawer close={close} search={search} whatsapp={whatsapp} whatsappEnabled={whatsappEnabled} whatsappMessage={whatsappGeneralMessage} />
     </Modal>
     <Modal label="Store search" className="search-modal" open={overlay === 'search'} onClose={close}>
       <Search close={close} />

@@ -1,19 +1,34 @@
-> Phase 13B update (18 December 2026): administrative writes are being implemented. See [the current Phase 13B checkpoint](PHASE_13B_REPORT.md) for implemented routes, verification and remaining work. Earlier read-only descriptions and the old Migration 008 checksum below describe the foundation release, not the current candidate. Live Migration 008 and its runtime grants remain unapproved.
-
 # Admin dashboard guide
 
-## Routes and current scope
+## Access and navigation
 
-Open `/admin/login` to sign in. Successful in-memory sessions enter `/admin`; direct refresh requires signing in again. The sidebar routes to Overview, Products, Categories, Brands, Colours, Palettes, Offers, Enquiries, Customers, Inventory, Media library, Staff accounts, Business settings, Audit history and My profile. Server permissions are checked independently of the visible navigation.
+Open `/admin/login` and sign in with the provisioned username and password. The server checks permissions for every protected route. The responsive navigation exposes Overview, Products, Categories, Brands, Colours, Palettes, Offers, Blog guides, Enquiries, Customers, Inventory, Media, Staff accounts, Business settings, Audit history and My profile according to the signed-in role.
 
-Overview and list screens are read-only. They use authenticated `/api/admin/dashboard` and `/api/admin/:resource` APIs; search/status/page/pageSize/sort/direction are validated and sorting columns are allowlisted. Tables disclose only selected fields. Password hashes and media storage paths are excluded; settings values are limited to public-safe data. Empty lists are presented as empty, not simulated records. Unavailable schema/access produces a service-unavailable state.
+## Overview
 
-Inventory depends on Phase 13 Migration 008. Until it is separately reviewed and applied, it is intentionally reported as not configured. Media likewise requires its schema marker.
+The overview reads live database counts and charts for products, categories, brands, published colours, active offers and enquiries. It also shows recorded in-stock and low-stock items only when inventory tracking is configured, booking and loyalty counts only when their tables exist, and recent audit actions without exposing customer details or audit payloads. A missing table is shown as not configured (`—`), not as a zero count. Database failures display a retryable error state.
 
-## Responsive behavior
+The dashboard does not estimate sales, revenue, traffic or stock. It does not insert sample records.
 
-Responsive screenshots are in `screenshots/phase-13/`. The dashboard and login are captured at 320, 360, 390, 430, 768, 1024, 1440 and 1920 CSS pixels. Resource tables use a labeled, keyboard-focusable overflow region on narrow screens. The mobile sidebar is controlled by an accessible button and backdrop. These screenshots use labeled test fixtures, not production data.
+## Existing management modules
 
-## Not available yet
+- Products, categories, brands, colours, palettes, offers and blog drafts support the currently implemented forms and server-side validation. Product variants and packaging options have separate management actions.
+- Enquiries support status changes, assignment and internal notes when the management schema is available.
+- Inventory adjustments validate quantities, preserve unknown opening balances, and record actor/reason history when the database schema supports tracking.
+- Staff management is permission gated. Owner/super-admin protections prevent unauthorized top-level role assignment and last-administrator removal. Password changes and account changes revoke sessions.
+- Business settings writes are limited to validated public-safe values. Image and document uploads use protected endpoints and audit records.
+- Every administrative route checks the signed-in role on the server. The sidebar is not an authorization boundary.
 
-Create/edit/publish/archive actions, bulk operations, detailed record views and upload management are not active. Deep management routes show an unavailable screen until the mutation APIs, required permissions and schema are approved and delivered. Do not treat the dashboard as a full CMS.
+## Current live limitations
+
+The active MariaDB schema currently has no `bookings`, `loyalty_accounts`, `rewards`, `loyalty_transactions` or `reward_redemptions` tables. Booking creation and public loyalty endpoints therefore remain unavailable; dashboard counts show unconfigured. Do not create test bookings or loyalty members in the live schema. An additive migration requires an isolated rehearsal, compatibility review and its own approval.
+
+Homepage banner management, a booking calendar/rescheduling workflow, loyalty rules and point redemptions, and complete media associations for every supported entity are not enabled. The address remains available in the contact page, footer and maps; the shared top header intentionally omits it.
+
+## Responsive behavior and evidence
+
+The sidebar opens from a labeled mobile navigation button. Tables use keyboard-focusable horizontal scrolling at narrow widths. Fixture screenshots are captured at 320, 360, 390, 430, 768, 1024, 1440 and 1920 CSS pixels in `docs/screenshots/phase-13/`. They are labeled test fixtures and do not represent production records or authenticated live-user sessions.
+
+## Safe operation
+
+Use the isolated database for write testing. Do not use real customer enquiries, bookings or accounts as test records. Never place credentials, password hashes, private notes or customer exports in screenshots, Git or reports. Export customer data only through an authorized, audited workflow; CSV export is not currently enabled.

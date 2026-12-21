@@ -10,8 +10,11 @@
 .contacts, .contacts > *, .whatsapp { display: flex; align-items: center; gap: 8px; }
 .contacts > * { min-width: 0; overflow-wrap: anywhere; }
 .contacts svg, .whatsapp svg { flex-shrink: 0; }
+.whatsapp .whatsapp-mark { width: 1.2em; height: 1.2em; flex: none; }
 .contacts a:hover { text-decoration: underline; }
-.info-bar .contacts { flex-wrap: wrap; gap: 4px 24px; min-height: 36px; padding-block: 5px; }
+.info-bar .contacts { flex-wrap: wrap; gap: 4px 24px; min-height: 36px; padding-block: 5px; justify-content: flex-start; }
+.info-bar .contacts > a:first-child { margin-right: 4px; }
+.info-bar .contacts > span { gap: 7px; }
 .info-bar .whatsapp { margin-left: auto; color: var(--success); }
 .site-header { position: sticky; top: 0; z-index: 10; background: white; border-bottom: 1px solid #2415060a; transition: box-shadow .25s; }
 .site-header.scrolled { box-shadow: 0 5px 20px #3f20100d; }
@@ -87,6 +90,10 @@
   .header-actions .contact-cta, .header-actions .whatsapp { padding-inline: 17px; }
   .main-nav { gap: 1.35vw; }
 }
+@media (max-width: 1160px) {
+  .header-actions .whatsapp { width: 46px; min-width: 46px; height: 46px; padding: 0; justify-content: center; gap: 0; font-size: 0; }
+  .header-actions .whatsapp-mark { width: 24px; height: 24px; }
+}
 @media (max-width: 1060px) {
   .main-nav { display: none; }
   .menu-toggle { display: inline-flex; margin-right: -6px; }
@@ -94,9 +101,8 @@
   .header-actions .contact-cta, .header-actions .whatsapp { font-size: 14px; }
 }
 @media (max-width: 700px) {
-  .info-bar .contacts { display: grid; grid-template-columns: 1fr auto; font-size: 12px; column-gap: 12px; padding-block: 8px; }
-  .info-bar .contacts span { grid-column: 1/-1; }
-  .info-bar .contacts .whatsapp { grid-area: 1/2; }
+  .info-bar .contacts { display: flex; flex-wrap: wrap; justify-content: space-between; font-size: 12px; column-gap: 12px; padding-block: 8px; }
+  .info-bar .contacts > span { flex: 1 1 100%; }
   .header-bar, .scrolled .header-bar { height: 68px; }
   .header-actions { gap: 1px; }
   .header-bar .logo { font-size: 16px; }

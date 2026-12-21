@@ -5,8 +5,8 @@ export default defineConfig({
     include: ['tests/integration/**/*.test.js'],
     setupFiles: ['tests/integration/setup-env.js'],
     environment: 'node',
-    testTimeout: 15000,
-    hookTimeout: 10000,
+    testTimeout: process.env.GK_TIDB_INTEGRATION_PROFILE === 'true' ? 45000 : 15000,
+    hookTimeout: process.env.GK_TIDB_INTEGRATION_PROFILE === 'true' ? 30000 : 10000,
     fileParallelism: false
   }
 })

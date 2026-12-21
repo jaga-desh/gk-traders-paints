@@ -2,15 +2,18 @@ services:
   - type: web
     name: gk-traders-paints-api
     runtime: node
+    autoDeployTrigger: "off"
     plan: free
     region: singapore
-    rootDir: backend
-    buildCommand: cd .. && npm ci --workspace @gk/backend --omit=dev
-    startCommand: npm start
+    # Keep the repository root as the service root: this workspace depends on
+    # `shared/` and `database/migrations/` at build and runtime.
+    buildCommand: npm ci --workspace @gk/backend --omit=dev
+    startCommand: npm run start --workspace @gk/backend
     healthCheckPath: /api/health
     buildFilter:
       paths:
         - backend/**
+        - shared/**
         - database/migrations/**
         - package-lock.json
         - package.json

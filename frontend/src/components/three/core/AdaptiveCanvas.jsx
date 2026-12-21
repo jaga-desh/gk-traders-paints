@@ -17,7 +17,7 @@ function Stage({ scene: Scene, sceneProps, size, input, rotation, zoom, active, 
   // Keep idle previews still. Small previews need fewer frames even on high-refresh screens.
   useEffect(() => {
     if (!active || !animate || !speed) return
-    const timer = window.setInterval(() => invalidate(), 1000 / (budget.low ? 30 : 60))
+    const timer = window.setInterval(() => invalidate(), 1000 / (budget.low ? 24 : 48))
     return () => window.clearInterval(timer)
   }, [active, animate, speed, budget.low, invalidate])
   useFrame(({ gl, performance }, delta) => {

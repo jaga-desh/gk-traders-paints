@@ -1,7 +1,7 @@
 import { lazy, useEffect, useState } from 'react'
 import { ArrowRight, ArrowUpRight } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { categories } from '../../utils/catalogue'
+import { categories,categoryApiSlugs } from '../../utils/catalogue'
 import { categoryContent, categoryArtStyle } from '../../utils/categoryContent'
 import { Breadcrumbs, CategoryArt, SectionHeading } from '../../components/ui'
 import SceneContainer from '../../components/three/SceneContainer'
@@ -14,15 +14,16 @@ const CategoryScene = lazy(() => import('../../components/three/scenes/CategoryS
 export default function ProductsCategory() {
   const { slug } = useParams()
   const category = categories.find(item => item.slug === slug)
+  const apiSlug = category ? categoryApiSlugs[category.slug] || category.slug : ''
   const [details, setDetails] = useState(null)
   useEffect(() => {
     if (!category) return undefined
     document.title = category.name + ' | G.K Traders Paints'
     const controller = new AbortController()
-    request('/categories/' + category.slug, { signal: controller.signal }).then(setDetails)
+    request('/categories/' + apiSlug, { signal: controller.signal }).then(setDetails)
       .catch(() => { if (!controller.signal.aborted) setDetails(null) })
     return () => controller.abort()
-  }, [category])
+  }, [category, apiSlug])
 
   if (!category) return <section className="wrap products-not-found"><p className="eyebrow">Category not found</p>
     <h1>This product category is not available.</h1><Link className="pill primary" to="/products">Browse all categories <ArrowRight size={17} /></Link></section>
@@ -57,6 +58,6 @@ export default function ProductsCategory() {
       <SectionHeading>Explore {category.name.toLowerCase()} products.</SectionHeading>
       <p>Only published records are shown. Product details and specifications appear when provided and verified.</p>
     </div>
-    <ProductBrowser fixedCategory={category} />
+    <ProductBrowser fixedCategory={{ ...category, slug:apiSlug }} />
   </div>
 }

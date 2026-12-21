@@ -5,6 +5,8 @@ import SceneContainer from '../../components/three/SceneContainer'
 import SceneFallback from '../../components/three/fallbacks/SceneFallback'
 import { Breadcrumbs } from '../../components/ui'
 import { request } from '../../services/api'
+import { useBusiness } from '../../context/Business'
+import { WhatsApp } from '../../components/layout/Contacts'
 import OfferCard from './OfferCard'
 import { favouritesKey, offerStatus, offerTypes, readOfferFavourites } from './offerUtils'
 import './offers.css'
@@ -13,6 +15,7 @@ const OfferScene = lazy(() => import('../../components/three/scenes/OfferScene')
 const queryKeys = ['q','type','brand','category','status','featured','coupon','sort','page','discountUnit','minDiscount','maxDiscount']
 
 export default function Offers() {
+  const { business } = useBusiness()
   const [params, setParams] = useSearchParams()
   const [search, setSearch] = useState(params.get('q') || '')
   const [state, setState] = useState({ status: 'loading', items: [], total: 0, facets: { types: [], brands: [], categories: [] } })
@@ -146,6 +149,6 @@ export default function Offers() {
             {!savedView && state.total > state.page * state.pageSize && <button type="button" className="pill outlined offers-more" onClick={() => update('page', String((state.page || 1) + 1))}>Next page</button>}
             {!savedView && state.page > 1 && <button type="button" className="pill outlined offers-more" onClick={() => update('page', String(state.page - 1))}>Previous page</button>}
           </>}</div></div></div></section>
-    <section className="offers-end"><div className="wrap"><p className="eyebrow">Plan your next colour story</p><h2>Start with a plan. Finish with colour.</h2><p>Browse verified products, estimate paint quantities, or ask us about a promotion.</p><div><Link className="pill primary" to="/products">Browse Products</Link><Link className="pill outlined" to="/calculator">Paint Calculator</Link><Link className="pill outlined" to="/contact">Contact Us</Link></div></div></section>
+    <section className="offers-end"><div className="wrap"><p className="eyebrow">Plan your next colour story</p><h2>Start with a plan. Finish with colour.</h2><p>Browse verified products, estimate paint quantities, or ask us about a promotion.</p><div><Link className="pill primary" to="/products">Browse Products</Link><Link className="pill outlined" to="/calculator">Paint Calculator</Link><Link className="pill outlined" to="/contact">Contact Us</Link>{business.whatsappEnabled !== false && <WhatsApp number={business.whatsapp} message={business.whatsappGeneralMessage} />}</div></div></section>
   </div>
 }

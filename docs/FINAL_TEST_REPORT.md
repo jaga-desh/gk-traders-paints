@@ -1,4 +1,57 @@
+﻿# Final Test and Verification Report
+## Fresh isolated recovery and deployment-preparation run — 20 December 2026
+
+| Check | Actual result |
+|---|---:|
+| Unit | 197 passed |
+| Full Playwright | 150 passed |
+| MariaDB integration | 29 passed, 0 failed or skipped, including all 11 owner tests |
+| Combined | **376 passed, 0 failed, 0 skipped** |
+| ESLint and build | Passed |
+| Production smoke | Passed, liveness and readiness HTTP 200, zero browser errors |
+| Dependency audit | Zero high-severity findings |
+| Migration 010 | 9 tables, 83 columns, 13 foreign keys and 7 CHECK constraints verified on isolated copy; repeat passed |
+| Rollback | Restored all 43 pre-migration tables with matching row counts, checksums and table-integrity results |
+| Fresh clone administrator | Correct password passed at initial startup, after restart and after snapshot copy; empty and wrong passwords rejected each time |
+| Live baseline | Restricted read-only comparison matched, 36 visible tables; live Migration 010 marker remains absent |
+| Public endpoint diagnosis | 18 routes checked; zero SQL errors after guarding the optional banner query |
+
+## Owner acceptance and Migration 010 preparation — 20 December 2026
+
+The 376-test regression was rerun for this continuation: unit **197/197**, Playwright **150/150**, and isolated MariaDB **29/29**, including all **11 owner cases**. The isolated DB suite now directly checks that a past-expiry session is rejected and a future-expiry session is accepted. ESLint, production build and production smoke passed; smoke liveness/readiness were HTTP 200 with zero browser errors.
+
+The owner reported successful sign-out. The most recent owner session was marked revoked; unauthenticated requests to five protected admin routes returned HTTP 401. A prior session expired naturally. No additional live account or session was modified. The owner checklist records that no supervised 15-minute live idle wait was performed.
+
+The latest checksum-verified pre-migration logical backup is `D:\MariaDB_Backup_2026_12_20\pre-migration010-live-20261220-113411442\gk_traders_paints.sql`, 64,068 bytes, SHA-256 `b0f0aca98075d4d989db246a4cb5d35fdc4360464a82a531a272c3178cf4718a`. It covers 36 InnoDB tables in `gk_traders_paints`; its restore has not been rehearsed. Migration 010 was not applied to the live database. See [the live execution plan](MIGRATION_010_LIVE_EXECUTION_PLAN.md).
+
+The browser suite records a Three.js clock deprecation warning. No migration, management-data or customer-record writes occurred; the owner's normal sign-in/sign-out updated session/audit records. No deployment or Git push was performed. The previously captured login screenshot shows the masked form and no sign-in request.
+
+The previous Migration 010 clone rehearsal is schema/constraint/repeat/physical-restore evidence. It does not prove booking, loyalty points/redemption, banner or owner-dashboard API persistence on a migrated database. Those checks and restoration of the newest logical backup remain release blockers and are listed in the [migration verification report](MIGRATION_010_VERIFICATION_REPORT.md).
+
 # Final Test and Verification Report
+
+## Current admin-module continuation verification — 19 December 2026
+
+This section supersedes the older regression totals below for the latest booking, loyalty, CSV, banner, media and dashboard code. The earlier database integration, TiDB and browser results remain historical evidence for the earlier source state only; they do not verify Migration 010 or persistence of these new features.
+
+| Check | Fresh result |
+| --- | ---: |
+| Unit tests (`npm.cmd run test`) | **137 passed / 137** (19 files) |
+| Full Playwright (`npm.cmd run test:e2e`) | **130 passed / 130**, 0 failed |
+| Focused route correction | **1 passed / 1** |
+| Database integration (`npm.cmd run db:test`) | **0 executed; 7 blocked/unverified** |
+| ESLint (`npm.cmd run lint`) | Passed, zero warnings |
+| Production build (`npm.cmd run build`) | Passed; one 529.78 KB minified chunk size warning |
+| Full dependency audit (`npm.cmd audit`) | 0 vulnerabilities |
+| Production smoke (`npm.cmd run smoke:production`) | Passed; health 200, readiness 200, preview routes passed, browser errors 0 |
+| Direct local API health/readiness probe | HTTP 200 / HTTP 200 |
+| Database diagnostic (`npm.cmd run db:diagnose`) | Passed; restricted runtime DB connection verified; Migration 010 absent, 0/9 feature tables |
+
+The first full browser pass after the module changes reported 129/130: a pre-existing route assertion expected the generic `Development placeholder` text on `/booking` and `/loyalty`, although those pages now present working appointment and rewards forms. The assertions were corrected to check the booking form and loyalty content. The focused test then passed 1/1 and the complete rerun passed 130/130. No behavioral assertion was removed.
+
+The seven database integration tests were not run. The project records `ER_ACCESS_DENIED_ERROR` for the existing isolated test identity at `gk_test_phase12_20261217` on loopback port 3306. This known authentication failure was not retried. The current app runtime account does authenticate to `gk_traders_paints`, and health/readiness are 200, but this does not establish feature-schema persistence. Migration 010 SHA-256 is `1F1DE7816A3876E7EDEB50DCD9F3EBFEC009AEDDC5AC4835A2ADB4CEAC8ED09E`; the migration was not applied. No live customer rows, accounts, grants or schemas were modified. TiDB Cloud was not freshly checked because no authorized test connection was available.
+
+Fixture-backed screenshots are in `docs/screenshots/admin-modules/`: desktop/mobile public booking, loyalty enrollment, admin bookings and admin loyalty. They show synthetic fixture data and are not evidence of live persistence. See `DATABASE_INTEGRATION_REPORT.md`, `BOOKING_SYSTEM_REPORT.md`, `LOYALTY_REWARDS_REPORT.md`, and `ADMIN_DASHBOARD_COMPLETION_REPORT.md` for scope and remaining gates.
 
 **Date:** 19 December 2026  
 **Workspace:** `D:\G K paints`

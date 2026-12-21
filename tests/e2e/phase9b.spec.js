@@ -68,7 +68,7 @@ test('primer, package optimization, packaging prices, wastage and costs are item
   await page.getByLabel('Labour cost').fill('500')
   await page.getByLabel('Additional charges').fill('100')
   await expect(page.locator('.calculator-breakdown')).toContainText('Primer consumption cost')
-  await expect(page.locator('.calculator-breakdown')).toContainText('Labour entered')
+  await expect(page.locator('.calculator-breakdown')).toContainText('Labour estimate')
   await expect(page.locator('.calculator-breakdown')).toContainText('Total estimated project cost')
   await page.screenshot({path:root+'primer-packaging-cost.png',fullPage:true})
 })

@@ -4,11 +4,11 @@
 
 Open `http://localhost:5173/admin/login` and sign in with the username and password provisioned by the project owner. Usernames are normalized to lowercase. Contact email is optional. Passwords are never shown in admin lists or logs.
 
-**Live identity status:** the existing admin is assigned username `gk_admin`; its original password and role were preserved. Owner identity `GK` / `gk_owner` is confirmed. First-owner provisioning requires the local masked-input CLI described in [the operator guide](FIRST_OWNER_PROVISIONING_GUIDE.md). Supervised sign-in is still pending; do not reset or share the existing password.
+**Live identity status:** the existing admin is assigned username `gk_admin`; its original password and role were preserved. A read-only aggregate shows one active admin and one active owner account, and the audit log records first-owner provisioning. Password authentication still requires supervised local verification. Do not reset or share either password.
 
 ## Dashboard and modules
 
-- **Overview:** database-backed catalogue and enquiry metrics, plus an honest unconfigured inventory state.
+- **Overview:** database-backed catalogue, enquiry, inventory, booking/loyalty availability and recent audit metrics. Missing data sources display as not configured.
 - **Products, categories, brands, colours, palettes and offers:** browse, search, filter and use the actions allowed by the signed-in role.
 - **Blog guides:** create and edit unpublished drafts. Publishing requires complete content and a publication date. Public reads use `is_published` and a non-future `published_at` value.
 - **Enquiries and customers:** review persisted records and use the actions available to your role.
@@ -17,6 +17,8 @@ Open `http://localhost:5173/admin/login` and sign in with the username and passw
 - **Staff:** create accounts with unique usernames; top-level roles are restricted to the owner/super-admin policy. Role/status/password changes revoke active sessions.
 - **Business settings:** update only confirmed store details. Do not add an email, map or WhatsApp contact without verification.
 - **Audit history:** review recorded admin changes. Passwords and password hashes must never be copied into support notes.
+
+See the [admin dashboard guide](ADMIN_DASHBOARD_GUIDE.md) and [owner/admin user guide](ADMIN_USER_GUIDE.md) for current module limits.
 
 ## Security guidance
 

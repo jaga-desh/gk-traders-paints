@@ -64,7 +64,7 @@ export default function OfferDetails() {
         {offer.couponCode && current === 'active' && <div className="offer-coupon"><p className="eyebrow">Verified coupon code</p><strong>{offer.couponCode}</strong><button type="button" onClick={copyCoupon}><Copy size={17}/>Copy code</button><small>Copying a code does not redeem an offer. Eligibility and validity still apply.</small></div>}
         {offer.couponCode && current !== 'active' && <p>Coupon copying is unavailable for {current} offers.</p>}
         <div className="offer-detail-actions"><Link className="pill primary" to={'/contact?' + enquiry}>Enquire About This Offer</Link><button type="button" className="pill outlined" onClick={share}><Share2 size={17}/> Share Offer</button>
-          {publicUrl && business.whatsapp && <a className="pill outlined" href={'https://wa.me/' + business.whatsapp + '?text=' + encodeURIComponent(offer.title + ' ' + publicUrl)} target="_blank" rel="noopener noreferrer">Share via WhatsApp</a>}</div>
+          {publicUrl && business.whatsappEnabled !== false && business.whatsapp && <a className="pill outlined" href={'https://wa.me/' + business.whatsapp + '?text=' + encodeURIComponent(offer.title + ' ' + publicUrl)} target="_blank" rel="noopener noreferrer">Share via WhatsApp</a>}</div>
         {feedback && <p role="status">{feedback}</p>}
       </div></main>
     <section className="wrap offer-detail-more"><h2>Offer details</h2><div className="offer-detail-panels">

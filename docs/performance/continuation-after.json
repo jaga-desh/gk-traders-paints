@@ -1,0 +1,360 @@
+{
+  "label": "continuation-after",
+  "environment": {
+    "browser": "Playwright Chromium headless",
+    "viewport": "390x844 mobile and 1440x900 desktop",
+    "network": "local loopback",
+    "motion": "reduced",
+    "cache": "fresh browser context per page",
+    "sampleCount": 1
+  },
+  "bundle": {
+    "jsBytes": 2601286,
+    "jsGzipBytes": 644499,
+    "largest": [
+      {
+        "name": "roomSegmentation.worker-BheEPB3v.js",
+        "bytes": 850340,
+        "gzipBytes": 131046
+      },
+      {
+        "name": "three-core-C3sDzZx_.js",
+        "bytes": 384549,
+        "gzipBytes": 101753
+      },
+      {
+        "name": "three-renderer-MiV5DdN9.js",
+        "bytes": 365030,
+        "gzipBytes": 88242
+      },
+      {
+        "name": "index-EkqiP7K7.js",
+        "bytes": 268550,
+        "gzipBytes": 83290
+      },
+      {
+        "name": "useMotion-BXKiQZ_D.js",
+        "bytes": 170316,
+        "gzipBytes": 53558
+      },
+      {
+        "name": "Admin-Cx6P2685.js",
+        "bytes": 99911,
+        "gzipBytes": 25733
+      },
+      {
+        "name": "PaintCalculator-D9Sl3iW-.js",
+        "bytes": 52612,
+        "gzipBytes": 13905
+      },
+      {
+        "name": "GLTFLoader-NKo80rC3.js",
+        "bytes": 46441,
+        "gzipBytes": 13543
+      },
+      {
+        "name": "createLucideIcon-Dcslhf2R.js",
+        "bytes": 42720,
+        "gzipBytes": 15325
+      },
+      {
+        "name": "ColourGallery-25r5iUy7.js",
+        "bytes": 37492,
+        "gzipBytes": 11433
+      },
+      {
+        "name": "About-HF2oQlYm.js",
+        "bytes": 34635,
+        "gzipBytes": 9394
+      },
+      {
+        "name": "ContactPage-BIVP8w8K.js",
+        "bytes": 30427,
+        "gzipBytes": 9116
+      }
+    ]
+  },
+  "pages": [
+    {
+      "path": "/",
+      "width": 390,
+      "lcpMs": 488,
+      "cls": 0.05041270025662047,
+      "shifts": [
+        {
+          "value": 0.05041270025662047,
+          "sources": [
+            {
+              "selector": "MAIN",
+              "previousRect": {
+                "x": 0,
+                "y": 105,
+                "width": 390,
+                "height": 739,
+                "top": 105,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              },
+              "currentRect": {
+                "x": 0,
+                "y": 129,
+                "width": 390,
+                "height": 715,
+                "top": 129,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              }
+            },
+            {
+              "selector": "reveal reveal-scroll is-visible",
+              "previousRect": {
+                "x": 0,
+                "y": 831.515625,
+                "width": 390,
+                "height": 12.484375,
+                "top": 831.515625,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              },
+              "currentRect": {
+                "x": 0,
+                "y": 0,
+                "width": 0,
+                "height": 0,
+                "top": 0,
+                "right": 0,
+                "bottom": 0,
+                "left": 0
+              }
+            },
+            {
+              "previousRect": {
+                "x": 137.625,
+                "y": 104.6875,
+                "width": 14.1875,
+                "height": 2,
+                "top": 104.6875,
+                "right": 151.8125,
+                "bottom": 106.6875,
+                "left": 137.625
+              },
+              "currentRect": {
+                "x": 147.546875,
+                "y": 104.6875,
+                "width": 18.15625,
+                "height": 2,
+                "top": 104.6875,
+                "right": 165.703125,
+                "bottom": 106.6875,
+                "left": 147.546875
+              }
+            }
+          ]
+        }
+      ],
+      "domContentLoadedMs": 108.5,
+      "loadMs": 111.19999998807907,
+      "transferBytes": 668178,
+      "jsTransferBytes": 112042,
+      "resourceCount": 21,
+      "tfjsRequested": false,
+      "jsHeapBytes": 4402324
+    },
+    {
+      "path": "/products",
+      "width": 390,
+      "lcpMs": 560,
+      "cls": 0.0249003625809831,
+      "shifts": [
+        {
+          "value": 0.02489836257047236,
+          "sources": [
+            {
+              "selector": "MAIN",
+              "previousRect": {
+                "x": 0,
+                "y": 105,
+                "width": 390,
+                "height": 734,
+                "top": 105,
+                "right": 390,
+                "bottom": 839,
+                "left": 0
+              },
+              "currentRect": {
+                "x": 0,
+                "y": 129,
+                "width": 390,
+                "height": 715,
+                "top": 129,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ],
+      "domContentLoadedMs": 68.19999998807907,
+      "loadMs": 68.30000001192093,
+      "transferBytes": 816406,
+      "jsTransferBytes": 382855,
+      "resourceCount": 42,
+      "tfjsRequested": false,
+      "jsHeapBytes": 5592724
+    },
+    {
+      "path": "/catalogue",
+      "width": 390,
+      "lcpMs": 412,
+      "cls": 0.0249003625809831,
+      "shifts": [
+        {
+          "value": 0.02489836257047236,
+          "sources": [
+            {
+              "selector": "MAIN",
+              "previousRect": {
+                "x": 0,
+                "y": 105,
+                "width": 390,
+                "height": 734,
+                "top": 105,
+                "right": 390,
+                "bottom": 839,
+                "left": 0
+              },
+              "currentRect": {
+                "x": 0,
+                "y": 129,
+                "width": 390,
+                "height": 715,
+                "top": 129,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ],
+      "domContentLoadedMs": 63.80000001192093,
+      "loadMs": 63.89999997615814,
+      "transferBytes": 226710,
+      "jsTransferBytes": 126536,
+      "resourceCount": 32,
+      "tfjsRequested": false,
+      "jsHeapBytes": 4656996
+    },
+    {
+      "path": "/visualizer",
+      "width": 390,
+      "lcpMs": 272,
+      "cls": 0.02513261846973396,
+      "shifts": [
+        {
+          "value": 0.02489836257047236,
+          "sources": [
+            {
+              "selector": "MAIN",
+              "previousRect": {
+                "x": 0,
+                "y": 105,
+                "width": 390,
+                "height": 734,
+                "top": 105,
+                "right": 390,
+                "bottom": 839,
+                "left": 0
+              },
+              "currentRect": {
+                "x": 0,
+                "y": 129,
+                "width": 390,
+                "height": 715,
+                "top": 129,
+                "right": 390,
+                "bottom": 844,
+                "left": 0
+              }
+            }
+          ]
+        }
+      ],
+      "domContentLoadedMs": 69.5,
+      "loadMs": 69.60000002384186,
+      "transferBytes": 786127,
+      "jsTransferBytes": 127609,
+      "resourceCount": 29,
+      "tfjsRequested": false,
+      "jsHeapBytes": 4717156
+    },
+    {
+      "path": "/",
+      "width": 1440,
+      "lcpMs": 296,
+      "cls": 0.004773703291779193,
+      "shifts": [],
+      "domContentLoadedMs": 68.30000001192093,
+      "loadMs": 68.5,
+      "transferBytes": 668178,
+      "jsTransferBytes": 112042,
+      "resourceCount": 21,
+      "tfjsRequested": false,
+      "jsHeapBytes": 4301908
+    }
+  ],
+  "api": {
+    "/api/health/ready": {
+      "medianMs": 7.903699999998935,
+      "status": 200
+    },
+    "/api/categories": {
+      "medianMs": 5.7224999999998545,
+      "status": 200
+    },
+    "/api/brands": {
+      "medianMs": 13.95640000000094,
+      "status": 200
+    },
+    "/api/products": {
+      "medianMs": 12.986699999999473,
+      "status": 200
+    },
+    "/api/catalogue/products": {
+      "medianMs": 11.980799999999363,
+      "status": 200
+    }
+  },
+  "ai": {
+    "wallDetectionMs": 6502.9854,
+    "modelResourceBytes": 8676333,
+    "modelResources": [
+      {
+        "url": "/assets/tfjs-backend-wasm-simd-BrM3BlWr.wasm",
+        "bytes": 137545
+      },
+      {
+        "url": "/models/deeplab-ade20k/model.json",
+        "bytes": 6646
+      },
+      {
+        "url": "/models/deeplab-ade20k/group1-shard3of3",
+        "bytes": 732918
+      },
+      {
+        "url": "/models/deeplab-ade20k/group1-shard2of3",
+        "bytes": 3903734
+      },
+      {
+        "url": "/models/deeplab-ade20k/group1-shard1of3",
+        "bytes": 3895490
+      }
+    ],
+    "pageModelTransferBytes": 0,
+    "error": null
+  }
+}

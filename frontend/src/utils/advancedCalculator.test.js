@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { calculateProject, convertMeasurement, createEstimate, DEFAULT_PACKS, makeRoom, optimizePackaging, readEstimates, validateEstimate } from './advancedCalculator'
+import { calculateAdditionalMaterial, calculateProject, convertMeasurement, createEstimate, DEFAULT_PACKS, makeMaterialLine, makeRoom, optimizePackaging, parseProductCoverage, parseProductPackSize, readEstimates, validateEstimate } from './advancedCalculator'
 
 const common = { mode:'room',unit:'m',length:5,width:4,height:3,includeCeiling:false,deductions:[{id:'d1',description:'Opening',width:2,height:2,quantity:1}],walls:[],rooms:[],coats:2,coverage:10,waste:10,primerEnabled:false,packSizes:DEFAULT_PACKS,packPrices:[],price:'',labour:'',additional:'' }
 
@@ -48,6 +48,28 @@ describe('advanced paint calculator',()=>{
   it('converts length and area using the supplied exact conversion factor',()=>{
     expect(convertMeasurement(1,'m','ft')).toBeCloseTo(3.280839895)
     expect(convertMeasurement(1,'m','ft',true)).toBeCloseTo(10.763910417)
+  })
+  it('converts only explicit product coverage units and never assumes missing units',()=>{
+    expect(parseProductCoverage('10 m²/L','ft')).toBeCloseTo(107.639104,5)
+    expect(parseProductCoverage('10 sq ft per litre','m')).toBeCloseTo(0.92903,4)
+    expect(parseProductCoverage('Verified fixture coverage','m')).toBeNull()
+  })
+  it('calculates configured per-square-metre labour and tax only when supplied',()=>{
+    const result=calculateProject({...common,netArea:undefined,labourRate:'50',taxRate:'5',coverage:10,waste:0,price:100})
+    expect(result.labourCost).toBe(2500)
+    expect(result.taxCost).toBe(175)
+    expect(result.totalCost).toBe(3675)
+    expect(calculateProject({...common,labourRate:'',taxRate:''}).taxCost).toBeNull()
+  })
+  it('uses only explicitly stated litre or millilitre product pack sizes',()=>{
+    expect(parseProductPackSize('1L')).toBe(1)
+    expect(parseProductPackSize('500 ml')).toBe(0.5)
+    expect(parseProductPackSize('2 kg')).toBeNull()
+  })
+  it('estimates additional putty and coating materials only when coverage is provided',()=>{
+    expect(calculateAdditionalMaterial({...makeMaterialLine('wallPutty'),coverage:'5',coats:'2',waste:'10',price:'40'},50)).toMatchObject({label:'Wall putty',unit:'kg',quantity:22,cost:880})
+    expect(calculateAdditionalMaterial({...makeMaterialLine('waterproofing'),coverage:'',coats:2,waste:10},50).quantity).toBeNull()
+    expect(calculateProject({...common,materialLines:[{type:'wallPutty',coverage:'5',coats:2,waste:10,price:40}]}).materialCost).toBe(880)
   })
   it('rejects deductions larger than the surface and prevents non-finite quantities',()=>{
     const result=calculateProject({...common,deductions:[{id:'x',description:'opening',width:100,height:100,quantity:1}]})

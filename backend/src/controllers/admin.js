@@ -7,6 +7,7 @@ import { ApiError, success } from '../utils/http.js'
 const listQuery = z.strictObject({
   q: z.string().trim().max(100).optional().default(''),
   status: z.string().trim().max(32).optional().default(''),
+  from:z.iso.date().optional(),to:z.iso.date().optional(),type:z.string().trim().max(40).optional(),
   page: z.coerce.number().int().min(1).max(100000).optional().default(1),
   pageSize: z.coerce.number().int().min(1).max(100).optional().default(20),
   sort: z.string().trim().max(32).optional().default(''),
@@ -34,7 +35,7 @@ export async function adminList(req,res) {
   const resource=req.params.resource
   const repository=req.app.locals.adminStore || adminStore
   if(resource==='inventory')return success(res,await repository.listInventory(parsed.data))
-  success(res,await repository.listResource(resource,{query:parsed.data.q,status:parsed.data.status,page:parsed.data.page,pageSize:parsed.data.pageSize,sort:parsed.data.sort,direction:parsed.data.direction}))
+  success(res,await repository.listResource(resource,{query:parsed.data.q,status:parsed.data.status,from:parsed.data.from,to:parsed.data.to,type:parsed.data.type,page:parsed.data.page,pageSize:parsed.data.pageSize,sort:parsed.data.sort,direction:parsed.data.direction}))
 }
 
 export async function adminDetail(req,res) {
@@ -74,6 +75,8 @@ export async function adminUpdate(req,res) {
   try {
     const value=resource==='enquiries'
       ? await req.app.locals.adminManagement.updateEnquiry(req.params.id,input.data,req.user)
+      : resource==='bookings'
+        ? await req.app.locals.adminManagement.updateBooking(req.params.id,input.data,req.user)
       : resource==='users'
         ? await req.app.locals.adminManagement.updateStaff(req.params.id,input.data,req.user)
         : resource==='settings'

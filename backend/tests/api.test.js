@@ -47,6 +47,13 @@ describe('public API', () => {
     await request(app).post('/api/ai/recommendations').expect(501)
     await request(app).get('/api/does-not-exist').expect(404)
   })
+  it('keeps the optional loyalty page available with an honest empty state when its migration is absent',async()=>{
+    await request(app).get('/api/loyalty').expect(200).expect({ok:true,data:{status:'unavailable',rewards:[],enrollmentAvailable:false}})
+  })
+  it('reports unavailable banners without exposing schema details when the migration cannot be verified', async () => {
+    await request(app).get('/api/homepage/banners').expect(200)
+      .expect({ok:true,data:{status:'unavailable',items:[]}})
+  })
   it('passes validated catalogue filters to the repository and serves product/category routes', async () => {
     const result = { items: [], total: 0, page: 2, pageSize: 12, facets: { price: { available: false } } }
     const repository = {
@@ -189,6 +196,10 @@ describe('administration', () => {
     expect(permissionsForRole('read_only')).toEqual(['dashboard:read', 'catalog:read', 'inventory:read'])
     expect(permissionsForRole('content_manager')).toContain('blog:write')
     expect(can('content_manager','users:write')).toBe(false)
+    expect(can('customer_support','bookings:write')).toBe(true)
+    expect(can('customer_support','loyalty:write')).toBe(false)
+    expect(can('content_manager','banners:write')).toBe(true)
+    expect(can('read_only','enquiries:export')).toBe(false)
     repository.findById.mockResolvedValueOnce({ ...user, role: 'read_only' })
     await request(admin).get('/api/admin/enquiries').set('Authorization', auth).expect(403)
     repository.findById.mockResolvedValueOnce({ ...user, role: 'read_only' })
@@ -206,6 +217,18 @@ describe('administration', () => {
     await request(api).post('/api/admin/inventory/adjust').set('Authorization',auth).send({}).expect(403)
     expect(management.createManagedResource).not.toHaveBeenCalled()
     expect(management.adjustInventory).not.toHaveBeenCalled()
+  })
+  it('protects new booking, loyalty and banner routes with server-side permissions',async()=>{
+    await request(admin).get('/api/admin/bookings/calendar').expect(401)
+    await request(admin).post('/api/admin/loyalty/points/adjust').send({}).expect(401)
+    await request(admin).post('/api/admin/banners').send({}).expect(401)
+    const api=createApp(repository,undefined,sessions)
+    repository.findById.mockResolvedValueOnce({...user,role:'read_only'})
+    await request(api).get('/api/admin/bookings/calendar').set('Authorization',auth).expect(403)
+    repository.findById.mockResolvedValueOnce({...user,role:'read_only'})
+    await request(api).post('/api/admin/loyalty/points/adjust').set('Authorization',auth).send({}).expect(403)
+    repository.findById.mockResolvedValueOnce({...user,role:'read_only'})
+    await request(api).post('/api/admin/banners').set('Authorization',auth).send({}).expect(403)
   })
   it('validates a product write before persistence and returns only confirmed saves',async()=>{
     const management={createManagedResource:vi.fn().mockResolvedValue({id:'42',status:'draft'})}

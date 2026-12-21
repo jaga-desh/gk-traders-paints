@@ -1,6 +1,6 @@
 # First-owner provisioning guide
 
-**Live first-owner setup is approved; private local execution remains pending**
+**Live first-owner setup is recorded; supervised password authentication remains pending**
 
 ## Current inputs
 
@@ -19,7 +19,7 @@ The MariaDB first-owner tests used a disposable clone. The cloud concurrency and
 
 ## Current live status
 
-Migration 009 is applied to the original database. The operator confirmed the username pair `gk_admin` and `gk_owner`; the existing active admin was assigned `gk_admin` through the audited, target-guarded CLI. Its password hash and role were not changed. Owner display name `GK` and username `gk_owner` are confirmed. Live first-owner provisioning is approved and awaits the operator's private masked password input. No public registration route is used.
+Migration 009 is applied to the original database. The operator confirmed the username pair `gk_admin` and `gk_owner`; the existing active admin was assigned `gk_admin` through the audited, target-guarded CLI. Its password hash and role were not changed. Owner display name `GK` and username `gk_owner` are confirmed. A read-only aggregate shows one active owner account, and the audit log records the provisioning event. Do not rerun provisioning: the CLI rejects a second owner. Supervised password authentication remains an operator-only local step. No public registration route is used.
 
 ### Confirmed live setup command
 
@@ -45,3 +45,7 @@ On the configured operator workstation, open a private PowerShell terminal in th
 The helper loads the Windows user-protected runtime settings into the child process. It does not expose them in the command line or write them into the repository. Confirm the displayed target is TiDB Cloud / gk_traders_paints. Enter GK, gk_owner and an optional blank email. Confirm with TIDB CREATE FIRST OWNER gk_owner. Use a unique strong password at both hidden prompts. The operator must keep it private. Stop if the target or owner record is unexpected.
 
 The existing local gk_admin password was preserved. The production cloud schema starts without local users. Use the cloud owner session to create the authorized cloud administrator after deployment. Test both accounts in separate browser sessions. Never copy authentication hashes between installations.
+
+## Production cloud checkpoint - 21 December 2026
+
+The protected production TiDB backup and the fresh privileged read-only comparison both show zero `users` and zero `admin_sessions`; this is separate from the already-provisioned local MariaDB owner. The Windows-protected cloud runtime profile was checked without printing credentials: production host, account prefix, port, schema and TLS all match the intended target. The cloud CLI now pins that exact restricted production account, host, port and schema before it can open a database connection. No cloud owner was created in this release preparation. Provisioning remains separately approval-controlled and must use the local masked password prompt; never copy the local account or session data.

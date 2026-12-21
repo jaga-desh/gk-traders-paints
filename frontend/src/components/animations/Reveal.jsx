@@ -1,11 +1,28 @@
-import { motion, useReducedMotion } from 'framer-motion'
+﻿import { useEffect, useRef, useState } from 'react'
+import { useReducedMotionPreference } from '../../hooks/useReducedMotionPreference'
 
 export default function Reveal({ children, scroll = false, className = '' }) {
-  const reduced = useReducedMotion()
-  const end = { y: 0, opacity: 1 }
-  return <motion.div className={className} initial={reduced ? false : { y: scroll ? 14 : 7, opacity: 0.86 }}
-    {...(scroll ? { whileInView: end, viewport: { once: true, amount: 0.06 } } : { animate: end })}
-    transition={{ duration: reduced ? 0 : 0.36, ease: [0.2, 0.7, 0.2, 1] }}>
+  const ref = useRef(null)
+  const [visible, setVisible] = useState(false)
+  const reduced = useReducedMotionPreference()
+
+  useEffect(() => {
+    if (reduced) return
+    if (!scroll || !window.IntersectionObserver) {
+      const frame = window.requestAnimationFrame(() => setVisible(true))
+      return () => window.cancelAnimationFrame(frame)
+    }
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) {
+        setVisible(true)
+        observer.disconnect()
+      }
+    }, { threshold: 0.06 })
+    observer.observe(ref.current)
+    return () => observer.disconnect()
+  }, [scroll, reduced])
+
+  return <div ref={ref} className={[className, 'reveal', scroll && 'reveal-scroll', (visible || reduced) && 'is-visible'].filter(Boolean).join(' ')}>
     {children}
-  </motion.div>
+  </div>
 }

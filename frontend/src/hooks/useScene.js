@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useReducedMotion } from 'framer-motion'
+import { useReducedMotionPreference } from './useReducedMotionPreference'
 
 export function supportsWebGL() {
   try {
@@ -13,7 +13,7 @@ export function supportsWebGL() {
 }
 
 export function useScene(ref, disabled = false) {
-  const reduced = useReducedMotion()
+  const reduced = useReducedMotionPreference()
   const [active, setActive] = useState(false)
   const [enabled, setEnabled] = useState(false)
   const [width, setWidth] = useState(0)

@@ -1,4 +1,19 @@
-export const generalMessage = 'Hello G.K Traders Paints, I would like to enquire about your paint products.'
+import { defaultWhatsAppGeneralMessage, defaultWhatsAppProductMessage } from '../../../shared/whatsapp.js'
+
+export const generalMessage = defaultWhatsAppGeneralMessage
+export const productMessage = ({ name, brand, size, colour }) =>
+  `Hello G.K. Traders Paints! I am interested in ${name || '[Product Name]'}, ${brand || '[Brand]'}, ${size || '[Selected Size]'} and ${colour || '[Selected Colour]'}. Please provide pricing and availability.`
+
+export function makeProductMessage(product, selection = {}, template = '') {
+  const values = {
+    product: product?.name || '[Product Name]',
+    brand: product?.brand?.name || product?.brand || '[Brand]',
+    size: selection.size || '[Selected Size]',
+    colour: selection.colour || '[Selected Colour]'
+  }
+  const source = template || defaultWhatsAppProductMessage
+  return source.replace(/\{(product|brand|size|colour)\}/g, (_match, key) => values[key])
+}
 
 export function normalizePhone(value) {
   if (typeof value !== 'string' || !/^\+?[\d ()-]{7,25}$/.test(value.trim())) return ''

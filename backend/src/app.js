@@ -3,19 +3,27 @@ import cors from 'cors'
 import helmet from 'helmet'
 import { env } from './config/env.js'
 import { store } from './models/store.js'
-import { adminStore, requireAdminSchema } from './models/admin-store.js'
+import { adminStore, requireAdminSchema, requireFeatureSchema } from './models/admin-store.js'
 import { createManagedResource, updateManagedResource, updateEnquiry, adjustInventory, listInventoryHistory, updateSettings, createStaff, updateStaff, changeOwnPassword, getManagedResource, createVariant, updateVariant } from './models/admin-management.js'
 import { databaseSessions, createMemorySessions } from './services/session-store.js'
 import { apiRoutes, limit } from './routes/api.js'
 import { handleError, notFound } from './middleware/errors.js'
 import { ApiError, success } from './utils/http.js'
+import { updateBooking } from './services/bookings.js'
 
 const guardedMutation=operation=>async (...args)=>{
   await requireAdminSchema()
   return operation(...args)
 }
+const guardedFeatureMutation=operation=>async (...args)=>{
+  await requireAdminSchema()
+  if(['banners','rewards','loyalty'].includes(args[0]))await requireFeatureSchema()
+  return operation(...args)
+}
 const defaultManagement = {
-  ...Object.fromEntries(Object.entries({createManagedResource,updateManagedResource,updateEnquiry,adjustInventory,updateSettings,createStaff,updateStaff,changeOwnPassword,createVariant,updateVariant}).map(([name,operation])=>[name,guardedMutation(operation)])),
+  ...Object.fromEntries(Object.entries({createManagedResource,updateManagedResource}).map(([name,operation])=>[name,guardedFeatureMutation(operation)])),
+  ...Object.fromEntries(Object.entries({updateEnquiry,adjustInventory,updateSettings,createStaff,updateStaff,changeOwnPassword,createVariant,updateVariant}).map(([name,operation])=>[name,guardedMutation(operation)])),
+  updateBooking,
   listInventoryHistory,getManagedResource
 }
 

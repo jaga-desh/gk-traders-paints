@@ -15,7 +15,7 @@ const themes = {
   catalogue: ['swatches', 'drip'], privacy: ['primer', 'curve'], terms: ['metal-paints', 'curve']
 }
 
-export default function Placeholder({ title, children }) {
+export default function Placeholder({ title, children, badge = 'Development placeholder' }) {
   const { pathname } = useLocation()
   const { slug } = useParams()
   const theme = pageTheme(pathname)
@@ -31,7 +31,7 @@ export default function Placeholder({ title, children }) {
         {!isAdmin && <Breadcrumbs items={items} />}
         <div className="banner-inner">
           <Reveal className="page-copy">
-            <Badge><PaintRoller size={16} /> Development placeholder</Badge>
+            <Badge><PaintRoller size={16} /> {badge}</Badge>
             <PageHeading>{title}</PageHeading>
             {children || <p>This page is in development.</p>}
             <Link className="text-link" to="/"><ArrowLeft size={18} /> Back to home</Link>

@@ -26,7 +26,7 @@ async function prepare(connection) {
   // It must never be picked up by the canonical empty-schema bootstrap.
   const files = (await readdir(migrationDir))
     .filter(name => /^\d{3}_[a-z_]+\.sql$/.test(name) &&
-      !['007_legacy_schema_reconciliation.sql', '008_admin_management.sql'].includes(name))
+      !['007_legacy_schema_reconciliation.sql', '008_admin_management.sql', '010_booking_loyalty_banners.sql'].includes(name))
     .sort()
   if (files[0] !== '001_initial.sql') throw new Error('Baseline missing.')
   const applied = new Map()

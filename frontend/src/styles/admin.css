@@ -91,6 +91,13 @@
 .admin-muted { color: #79736c; font-size: 12px; line-height: 1.55; }
 .admin-inventory-note p:last-child { margin: 19px 0 0; }
 .admin-data-note { margin: 15px 2px 0; color: #716b64; font-size: 11px; line-height: 1.55; }
+.admin-activity-list { display: grid; gap: 0; margin: 12px 0 0; padding: 0; list-style: none; }
+.admin-activity-list li { display: grid; grid-template-columns: 30px minmax(0,1fr) auto; align-items: center; gap: 10px; padding: 11px 0; border-top: 1px solid #efede9; }
+.admin-activity-icon { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px; color: #8b4c1d; background: #fff0e4; }
+.admin-activity-list li > span:nth-child(2) { display: grid; min-width: 0; gap: 4px; }
+.admin-activity-list b { overflow: hidden; color: #35312c; font-size: 11px; text-overflow: ellipsis; text-transform: capitalize; white-space: nowrap; }
+.admin-activity-list small, .admin-activity-list time { color: #7c766e; font-size: 10px; }
+.admin-activity-list time { text-align: right; }
 .admin-dashboard-loading { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
 .admin-dashboard-loading .skeleton { height: 139px; border-radius: 15px; }
 
@@ -253,4 +260,54 @@
 @media (prefers-reduced-motion: reduce) {
   .admin-sidebar, .admin-sidebar a { transition: none; }
   .admin-login-submit i { animation: none; }
+}
+
+.enquiry-export-controls { display:flex;align-items:end;gap:10px;flex-wrap:wrap;margin:0 0 16px;padding:14px;border:1px solid #dfe5e7;border-radius:12px;background:#fff; }
+.enquiry-export-controls label { display:grid;gap:5px;font-size:.8rem;font-weight:650;color:#53616a; }
+.enquiry-export-controls input,.enquiry-export-controls select { min-height:38px;padding:7px 9px;border:1px solid #c8d0d4;border-radius:7px;background:white;color:#26343b;font:inherit; }
+.enquiry-export-controls>button,.booking-admin-toolbar button,.booking-admin-contact button,.booking-admin-contact>a,.loyalty-redemptions button { display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:7px 11px;border:1px solid #cbd4d6;border-radius:8px;background:#fff;color:#27363c;font:inherit;text-decoration:none;cursor:pointer; }
+.enquiry-export-controls>button,.loyalty-redemptions button:first-child { border-color:#176744;background:#176744;color:#fff; }
+.enquiry-export-message { flex-basis:100%;font-size:.85rem;color:#176744; }.enquiry-export-message.is-error { color:#9c3629; }
+.booking-admin-panel,.loyalty-admin-panel { margin-bottom:16px; }
+.booking-admin-toolbar,.loyalty-admin-toolbar { display:flex;align-items:center;gap:10px;margin:10px 0 14px;flex-wrap:wrap; }
+.booking-admin-toolbar>strong { min-width:180px;text-align:center; }.booking-admin-toolbar .booking-view-toggle { display:flex;margin-left:auto;gap:5px; }
+.booking-view-toggle button[aria-pressed="true"] { background:#253d40;color:white; }
+.booking-admin-list { display:grid;gap:8px; }.booking-admin-row { display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px;border:1px solid #e1e6e7;border-radius:10px;background:#fff; }
+.booking-admin-row>div:first-child { display:grid;gap:5px; }.booking-admin-row span { color:#58676d;font-size:.88rem; }.booking-admin-row span:nth-of-type(2) { display:flex;align-items:center;gap:5px; }
+.booking-admin-contact { display:flex;align-items:center;gap:7px;flex-wrap:wrap; }.booking-admin-contact>a:first-child { width:38px;padding:6px; }.booking-admin-contact>a:last-of-type { color:#176744; }
+.booking-month-grid { display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px; }.booking-month-day { min-height:95px;padding:7px;border:1px solid #e1e6e7;border-radius:7px;background:#fff;overflow:hidden; }.booking-month-day>strong { display:block;margin-bottom:5px; }.booking-month-day button { display:block;width:100%;margin:3px 0;padding:4px;border:0;border-radius:4px;background:#edf5ef;color:#1c4932;text-align:left;font-size:.72rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;cursor:pointer; }
+.booking-edit-dialog { max-width:560px;width:calc(100% - 24px);max-height:90vh;overflow:auto; }.booking-admin-edit-form { display:grid;gap:12px; }.booking-admin-edit-form label { display:grid;gap:5px;font-size:.9rem;font-weight:650; }.booking-admin-edit-form input,.booking-admin-edit-form select { min-height:42px;padding:8px;border:1px solid #c8d0d4;border-radius:7px;font:inherit; }.booking-history { max-height:180px;overflow:auto;padding:10px;border-radius:8px;background:#f5f7f7; }.booking-history p { margin:7px 0;font-size:.82rem;line-height:1.45; }
+.loyalty-admin-toolbar { justify-content:space-between; }.loyalty-admin-toolbar p { margin:0; }.loyalty-admin-forms { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px; }.loyalty-admin-form,.loyalty-rules-form { display:grid;align-content:start;gap:10px;padding:14px;border:1px solid #e1e6e7;border-radius:10px;background:#fff; }.loyalty-admin-form h3,.loyalty-rules-form h3,.loyalty-redemptions h3 { display:flex;align-items:center;gap:7px;margin:0 0 4px;font-size:1rem; }.loyalty-admin-form label,.loyalty-rules-form label:not(.admin-editor-check) { display:grid;gap:5px;font-size:.85rem;font-weight:650; }.loyalty-admin-form input,.loyalty-admin-form select,.loyalty-rules-form input { width:100%;min-height:40px;padding:7px 9px;border:1px solid #c8d0d4;border-radius:7px;background:#fff;color:#26343b;font:inherit; }.loyalty-admin-form button,.loyalty-rules-form>button { justify-self:start; }.loyalty-redemptions { display:grid;gap:9px;margin:18px 0; }.loyalty-redemptions article { display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px;border:1px solid #e1e6e7;border-radius:9px; }.loyalty-redemptions article>div:first-child { display:grid;gap:4px; }.loyalty-redemptions article span { color:#5b686e;font-size:.84rem; }.loyalty-redemptions article>div:last-child { display:flex;gap:6px;flex-wrap:wrap; }.loyalty-rules-form { margin-top:16px; }.loyalty-rules-form>div:first-child { display:flex;align-items:center;gap:8px; }.loyalty-rules-form p { margin:0;color:#5b686e;line-height:1.5; }.loyalty-rules-form>label.admin-editor-check { margin:0; }
+@media(max-width:720px){.booking-admin-row,.loyalty-redemptions article{align-items:flex-start;flex-direction:column}.loyalty-admin-forms{grid-template-columns:1fr}.booking-month-day{min-height:66px;padding:4px}.booking-month-day button{font-size:0}.booking-month-day button::first-letter{font-size:.72rem}.enquiry-export-controls label,.enquiry-export-controls input,.enquiry-export-controls select{width:100%}.booking-admin-toolbar .booking-view-toggle{margin-left:0}}
+.catalogue-admin-section{padding:20px;margin:24px 0;border:1px solid #eadfd0;border-radius:16px}
+.catalogue-admin-preview{padding:20px;margin-top:24px;border:1px solid #eadfd0;border-radius:16px}
+.catalogue-admin-panel>h2{margin:28px 0 10px;font-size:1.3rem}
+.catalogue-admin-panel p{margin:10px 0 18px;line-height:1.6;color:#60574f;font-size:.9rem}
+.catalogue-admin-selection{display:grid;gap:12px;padding:18px 0;list-style:none}
+.catalogue-admin-selection li{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:12px;border:1px solid #eadfd0;border-radius:12px;font-size:.85rem}
+.catalogue-admin-panel>.admin-editor-field{margin:18px 0}
+.product-import-panel{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+.product-import-panel .admin-editor-heading{margin:0;flex-wrap:wrap;gap:12px}
+.product-import-panel p{margin:0;line-height:1.6;color:#60574f;font-size:.9rem}
+.product-import-panel p[role=alert]{color:#9c3629}
+.product-import-file{display:flex;align-items:flex-end;flex-wrap:wrap;gap:16px}
+.product-import-file label{flex:1 1 280px}
+.product-import-panel .admin-editor-check input{flex-shrink:0}
+.product-import-panel>button{justify-self:start}
+.catalogue-admin-panel .admin-editor-actions{align-items:center;flex-wrap:wrap;margin-top:12px}
+.catalogue-admin-preview ol{padding-left:1.4rem;line-height:1.6;font-size:.9rem;overflow-wrap:anywhere}
+.catalogue-admin-preview summary{font-weight:700;cursor:pointer}
+.catalogue-admin-preview[open] summary{margin-bottom:18px}
+.catalogue-admin-preview h2{overflow-wrap:anywhere}
+.catalogue-admin-panel .admin-table input[type=checkbox]{width:18px;height:18px;accent-color:#df671d}
+.catalogue-admin-panel .admin-table{min-width:0;table-layout:fixed}
+.catalogue-admin-panel .admin-table :is(td,th){overflow-wrap:anywhere;white-space:normal}
+.catalogue-admin-panel .admin-table :is(td,th):not(:first-child){text-align:center;width:24%;padding-inline:6px}
+.product-import-panel .admin-table td{white-space:normal;overflow-wrap:anywhere}
+@media(max-width:700px){
+  .product-import-panel .admin-table,.product-import-panel .admin-table tbody{display:block;min-width:0}
+  .product-import-panel thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .product-import-panel tr{display:grid;gap:10px;border:1px solid #eadfd0;border-radius:12px;padding:12px;margin-bottom:12px}
+  .product-import-panel .admin-table td{display:grid;grid-template-columns:34% minmax(0,1fr);max-width:none;gap:8px;border:0;padding:0;font-size:12px}
+  .product-import-panel td::before{content:attr(data-label);font-weight:700}
 }

@@ -17,7 +17,7 @@ export async function request(path, { token, data, signal, query, method } = {})
     signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(10000)]) : AbortSignal.timeout(10000)
   })
   const payload = JSON.parse(await response.text(), (key, value) =>
-    ['image','url','logo','cover_image'].includes(key) && typeof value === 'string' && /^\/api\/(media|documents)\//.test(value)
+    ['image','url','logo','cover_image','coverImage'].includes(key) && typeof value === 'string' && /^\/api\/(media|documents)\//.test(value)
       ? origin + value : value)
   if (!response.ok || !payload.ok) {
     const error = new Error(payload.error?.message || 'Request failed.')

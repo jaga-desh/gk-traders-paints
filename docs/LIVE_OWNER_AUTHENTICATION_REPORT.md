@@ -2,7 +2,7 @@
 
 ## Current status — 19 December 2026
 
-Migration 009 is applied to the original database and readiness is HTTP 200. The operator confirmed `gk_admin` and `gk_owner` together. A guarded local CLI assigned `gk_admin` to the sole active admin account and recorded an audit event; its existing password hash, role and other records were preserved. Username/password login for that account has not yet been supervised. Owner display name `GK` and username `gk_owner` are confirmed, but first-owner provisioning remains pending the operator's masked password entry through the local CLI. Do not expose credentials in chat.
+Migration 009 is applied to the original database and readiness is HTTP 200. The operator confirmed `gk_admin` and `gk_owner` together. A guarded local CLI assigned `gk_admin` to the admin account and recorded an audit event; its existing password hash, role and other records were preserved. A later read-only aggregate shows one active admin and one active owner, and the audit log records first-owner provisioning. Password-based login for either account has not been supervised in this task. Account presence is not authentication verification. Do not expose credentials in chat.
 
 The remainder of this document records the historical pre-Migration 009 read-only assessment.
 

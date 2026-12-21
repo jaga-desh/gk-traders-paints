@@ -34,3 +34,5 @@ export const categories = [
   }
 ]
 export const brands = ["Asian Paints","Berger Paints","Nerolac","Indigo Paints","Birla White","Dr. Fixit"]
+export const brandSlugs = { 'Asian Paints':'asian-paints', 'Berger Paints':'berger', Nerolac:'nerolac', 'Indigo Paints':'indigo', 'Birla White':'birla-white', 'Dr. Fixit':'dr-fixit' }
+export const categoryApiSlugs = { putty:'putty-primers', primer:'putty-primers', 'brushes-and-tools':'brushes-tools' }

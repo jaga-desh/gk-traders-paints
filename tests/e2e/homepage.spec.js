@@ -54,6 +54,10 @@ test('homepage feeds degrade independently when published data is unavailable', 
 })
 
 test('published blog routes match the legacy database schema and show an honest empty state', async ({page}) => {
+  const reply = data => ({contentType:'application/json',body:JSON.stringify({ok:true,data})})
+  await page.route('**/api/homepage/blog', route => route.fulfill(reply({status:'ready',items:[]})))
+  await page.route('**/api/blog', route => route.fulfill(reply({items:[],total:0,page:1,pageSize:12})))
+  await page.route('**/api/blog/not-a-published-guide', route => route.fulfill({status:404,contentType:'application/json',body:JSON.stringify({ok:false,error:{code:'BLOG_NOT_FOUND',message:'Guide not found.'}})}))
   await page.goto('/')
   const feed = page.locator('.feed-blog')
   await feed.scrollIntoViewIfNeeded()
@@ -104,4 +108,23 @@ test('homepage retains its static hero when WebGL is unavailable', async ({page}
   await expect(page.locator('.paint-scene img')).toBeVisible()
   await expect(page.getByRole('link',{name:/Explore Paints/})).toBeVisible()
   await page.screenshot({path:'docs/screenshots/phase-4/webgl-fallback.png',fullPage:true,animations:'disabled'})
+})
+
+test('native reveals keep scroll animation and reduced-motion accessibility', async ({page}) => {
+  await page.emulateMedia({reducedMotion:'no-preference'})
+  await page.goto('/')
+  const lowerSection = page.locator('.consult-section').locator('..')
+  await expect(lowerSection).not.toHaveClass(/is-visible/)
+  await lowerSection.scrollIntoViewIfNeeded()
+  await expect(lowerSection).toHaveClass(/is-visible/)
+  await expect.poll(() => lowerSection.evaluate(node => getComputedStyle(node).opacity)).toBe('1')
+
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.setViewportSize({width:390,height:844})
+  await page.reload()
+  await expect(page.locator('.hero-copy')).toHaveCSS('transform','none')
+  await expect(page.locator('.hero-copy')).toHaveCSS('opacity','1')
+  const fallback = page.locator('.paint-scene img')
+  await fallback.evaluate(image => image.decode())
+  expect(await fallback.evaluate(image => new URL(image.currentSrc).pathname)).toBe('/images/colour-carnival-960.webp')
 })

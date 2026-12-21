@@ -1,13 +1,15 @@
 import mysql from 'mysql2/promise'
+import dns from 'node:dns'
 import { env, tidb } from './env.js'
 
 export function dbOptions(user = env.DB_USER, password = env.DB_PASSWORD) {
   if (!user || !password || /(^|\.)root$/i.test(user.trim())) {
     throw new Error('Configure a restricted database user and password.')
   }
+  if (tidb) dns.setDefaultResultOrder('ipv4first')
   return {
     host: env.DB_HOST, port: env.DB_PORT, database: env.DB_NAME,
-    user, password, charset: 'utf8mb4', timezone: 'Z', connectTimeout: tidb ? 12000 : 3000,
+    user, password, charset: 'utf8mb4', timezone: 'Z', connectTimeout: tidb ? 20000 : 3000,
     ...(env.DB_TLS === 'true' ? { ssl: {
       rejectUnauthorized: true, verifyIdentity: true, minVersion: 'TLSv1.2',
       ...(env.DB_TLS_CA ? { ca: env.DB_TLS_CA.replaceAll('\\n', '\n') } : {})

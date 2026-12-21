@@ -12,7 +12,10 @@ const dashboard = {
   categories: { total: 8 }, brands: { total: 6 }, colours: { published: 0 },
   offers: { active: 0, upcoming: 0, expired: 0 },
   enquiries: { total: 2, new: 1, inProgress: 1, resolved: 0 },
-  inventory: { configured: false, trackedProducts: null, lowStock: null },
+  inventory: { configured: false, trackedProducts: null, available: null, lowStock: null, unknownQuantity: null },
+  bookings: { configured: false, pending: null, confirmed: null },
+  loyalty: { configured: false, members: null },
+  recentActivities: [{ id: 'fixture-activity-1', action: 'product_updated', resourceType: 'products', resourceId: '7', createdAt: '2026-12-17T08:00:00.000Z' }],
   charts: {
     productsByCategory: [{ label: 'Primer', value: 2 }, { label: 'Exterior Paints', value: 1 }],
     enquiriesByDay: [{ label: '2026-12-16', value: 2 }],
@@ -51,6 +54,7 @@ async function installAdminApi(page, { role = 'admin', permissions = fullPermiss
     if (path === 'admin/dashboard') return dashboardFailure
       ? route.fulfill({ status: 503, contentType: 'application/json', body: JSON.stringify({ ok: false, error: { code: 'DATABASE_UNAVAILABLE', message: 'Database is not ready.' } }) })
       : json(dashboard)
+    if (path === 'admin/products/options') return json({brands:[{id:'1',name:'Fixture Brand',slug:'fixture-brand'}],categories:[{id:'1',name:'Fixture Category',slug:'fixture-category'}]})
     if (path.startsWith('admin/')) {
       const resource = path.slice('admin/'.length)
       const items = resources[resource] || []
@@ -98,6 +102,11 @@ test('admin dashboard renders API metrics, honest stock state, and a recoverable
   await expect(page.getByText('8', { exact: true })).toBeVisible()
   await expect(page.getByText('6', { exact: true })).toBeVisible()
   await expect(page.getByText('Stock tracking is not configured. Quantities are not treated as zero.')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Recent activity' })).toBeVisible()
+  await expect(page.getByText('product updated', { exact: true })).toBeVisible()
+  await expect(page.getByText('Booking records not configured').first()).toBeVisible()
+  await expect(page.getByText('Loyalty records not configured')).toBeVisible()
+  await expect(page.locator('.admin-metric').filter({ hasText: 'Pending bookings' }).locator('strong')).toHaveText('—')
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page).toHaveURL(/\/admin\/login$/)
 
@@ -117,7 +126,7 @@ test('admin database table supports search, filtering, pagination and permission
   await page.getByRole('textbox', { name: 'Search products' }).fill('primer')
   await page.getByRole('button', { name: 'Search', exact: true }).click()
   await expect(page.getByRole('cell', { name: 'Fixture Interior Primer' })).toBeVisible()
-  await page.getByRole('button', { name: /Product/ }).click()
+  await page.getByRole('button', { name: 'Product', exact:true }).click()
   await expect(page.getByRole('columnheader', { name: 'Product', exact: true })).toHaveAttribute('aria-sort', 'ascending')
   await page.getByRole('button', { name: 'Next page' }).click()
   await expect(page.getByText('Page 2 of 3')).toBeVisible()
@@ -223,8 +232,8 @@ test('product editor retains failed saves and sends validated checkbox and SKU v
   await page.getByLabel('Product name').fill('Isolated form fixture')
   await page.getByLabel('Stable URL slug').fill('isolated-form-fixture')
   await page.getByLabel('SKU',{exact:true}).fill('FIXTURE-SKU')
-  await page.getByLabel('Category ID').fill('1')
-  await page.getByLabel('Brand ID').fill('1')
+  await page.getByLabel('Category ID').selectOption('1')
+  await page.getByLabel('Brand ID').selectOption('1')
   await expect(page.getByLabel('Featured',{exact:true})).not.toBeChecked()
   let submitted
   await page.route('**/api/admin/products',async route=>{

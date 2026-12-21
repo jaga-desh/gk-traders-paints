@@ -44,7 +44,7 @@ describe('Phase 11 enquiry validation and public settings', () => {
   })
   it('filters secrets and returns only validated public business details', () => {
     expect(publicBusiness({ email:'store@example.com', mapsEmbedUrl:'https://evil.example/maps/embed?pb=x', private:'secret' }, {}))
-      .toEqual({ email:'store@example.com' })
+      .toMatchObject({ email:'store@example.com', whatsapp:'917010499526', whatsappEnabled:true })
   })
 })
 

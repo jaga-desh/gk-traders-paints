@@ -34,3 +34,7 @@ The confirmed store phone numbers are **7010499526** and **9123501787**. Use the
 ## Accessibility and 3D scenes
 
 Keyboard users can navigate menus, filters, forms and scene controls. Reduced-motion settings and unavailable WebGL keep the page's text, buttons and static artwork usable. Drag interactive 3D objects with a pointer; on a touch screen, bring the scene into view before dragging.
+
+## Owner and administrator workspace
+
+Authorized staff can open `/admin/login` and sign in with their assigned username and password. See the [owner and administrator guide](ADMIN_USER_GUIDE.md) for module instructions and current limitations. Dashboard figures come from database records; unconfigured booking, loyalty and stock information is shown as unavailable instead of being estimated.

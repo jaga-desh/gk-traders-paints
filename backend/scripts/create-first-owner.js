@@ -5,6 +5,7 @@ import { env, tidb } from '../src/config/env.js'
 import { requireAdminSchema } from '../src/models/admin-store.js'
 import { createFirstOwner } from '../src/services/administrators.js'
 import { username } from '../src/validators/credentials.js'
+import { assertCloudFirstOwnerTarget } from './first-owner-target.js'
 
 async function prompt(label) {
   const input = createInterface({ input: process.stdin, output: process.stdout, terminal: true, historySize: 0 })
@@ -24,8 +25,8 @@ async function promptSecret(label) {
 try {
   if (env.NODE_ENV === 'production') throw new Error('First-owner setup CLI refuses NODE_ENV=production.')
   const cloud = process.argv[2] === '--tidb'
-  if (cloud !== tidb || (cloud && (env.DB_TLS !== 'true' || !env.DB_USER.endsWith('.gk_app') ||
-      env.DB_PORT !== 4000 || env.DB_NAME !== 'gk_traders_paints'))) throw new Error('Unexpected owner target.')
+  if (cloud !== tidb) throw new Error('Unexpected owner target.')
+  if (cloud) assertCloudFirstOwnerTarget(env)
   if (!process.stdin.isTTY) throw new Error('Run this command in an interactive local terminal.')
   const db = database()
   const [[identity]] = await db.query('SELECT DATABASE() AS schema_name, CURRENT_USER() AS account')

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import { Grid2X2, Heart, List, Search, SlidersHorizontal, X } from 'lucide-react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { request } from '../../services/api'
-import { brands, categories } from '../../utils/catalogue'
+import { brands, brandSlugs, categories } from '../../utils/catalogue'
 import { useCatalogue } from '../../context/Catalogue'
 import { ErrorState, EmptyState, LoadingSkeleton, Modal, Pagination } from '../ui'
 import ProductCard from './ProductCard'
@@ -25,12 +25,12 @@ function FilterChoices({ title, name, values, selected, onChange }) {
   </fieldset>
 }
 
-function FilterPanel({ selected, facets, fixedCategory, minPrice, maxPrice, onToggle, onPrice, onApplyPrice, onClear, onClose }) {
+function FilterPanel({ selected, facets, fixedCategory, categoryOptions = categories, minPrice, maxPrice, onToggle, onPrice, onApplyPrice, onClear, onClose }) {
   const priceBoundsInvalid = Boolean(minPrice && maxPrice && Number(minPrice) > Number(maxPrice))
   return <div className="catalogue-filter-inner">
     <div className="catalogue-filter-title"><h2>Refine products</h2>{onClose && <button type="button" aria-label="Close filters" onClick={onClose}><X /></button>}</div>
-    {!fixedCategory && <FilterChoices title="Category" name="category" values={categories.map(item => ({ value: item.slug, label: item.name }))} selected={selected.category} onChange={onToggle} />}
-    <FilterChoices title="Brand" name="brand" values={brands} selected={selected.brand} onChange={onToggle} />
+    {!fixedCategory && <FilterChoices title="Category" name="category" values={categoryOptions.map(item => ({ value: item.slug, label: item.name }))} selected={selected.category} onChange={onToggle} />}
+    <FilterChoices title="Brand" name="brand" values={brands.map(label=>({label,value:selected.brand.includes(brandSlugs[label])?brandSlugs[label]:label}))} selected={selected.brand} onChange={onToggle} />
     <FilterChoices title="Finish" name="finish" values={facets?.finish} selected={selected.finish} onChange={onToggle} />
     <FilterChoices title="Surface type" name="surface" values={facets?.surface} selected={selected.surface} onChange={onToggle} />
     <FilterChoices title="Application" name="application" values={facets?.application} selected={selected.application} onChange={onToggle} />
@@ -46,12 +46,13 @@ function FilterPanel({ selected, facets, fixedCategory, minPrice, maxPrice, onTo
   </div>
 }
 
-function chipName(key, value) {
-  if (key === 'category') return categories.find(item => item.slug === value)?.name || value
+function chipName(key, value, categoryOptions = categories) {
+  if (key === 'brand') return brands.find(label=>brandSlugs[label]===value) || value
+  if (key === 'category') return categoryOptions.find(item => item.slug === value)?.name || value
   return value
 }
 
-export default function ProductBrowser({ fixedCategory = null }) {
+export default function ProductBrowser({ fixedCategory = null, categoryOptions = categories, endpoint = '/products' }) {
   const [params, setParams] = useSearchParams()
   const paramsKey = params.toString()
   const { favourites, compareIds, view, setView, storageAvailable, clearFavourites } = useCatalogue()
@@ -77,8 +78,9 @@ export default function ProductBrowser({ fixedCategory = null }) {
   const minPriceParam = new URLSearchParams(paramsKey).get('minPrice') || ''
   const maxPriceParam = new URLSearchParams(paramsKey).get('maxPrice') || ''
   const page = Number(new URLSearchParams(paramsKey).get('page') || 1)
-  const requestedSort = new URLSearchParams(paramsKey).get('sort') || 'name-asc'
-  const sortBy = ['name-asc', 'name-desc', 'newest', 'price-asc', 'price-desc'].includes(requestedSort) ? requestedSort : 'name-asc'
+  const defaultSort = endpoint==='/catalogue/products' ? 'catalogue' : 'name-asc'
+  const requestedSort = new URLSearchParams(paramsKey).get('sort')
+  const sortBy = ['name-asc', 'name-desc', 'newest', 'price-asc', 'price-desc'].includes(requestedSort) ? requestedSort : defaultSort
   const filterCount = filterKeys.reduce((sum, key) => sum + selected[key].length, 0) +
     Number(Boolean(new URLSearchParams(paramsKey).get('minPrice'))) + Number(Boolean(new URLSearchParams(paramsKey).get('maxPrice')))
 
@@ -124,7 +126,7 @@ export default function ProductBrowser({ fixedCategory = null }) {
     if (savedOnly) apiQuery.set('ids', favouritesKey)
     const controller = new AbortController()
     setStatus('loading')
-    request('/products?' + apiQuery.toString(), { signal: controller.signal })
+    request(endpoint + '?' + apiQuery.toString(), { signal: controller.signal })
       .then(data => {
         setProducts(data.items || []); setTotal(data.total || 0); setFacets(data.facets || null); setStatus('ready')
         if (!data.facets?.price?.available && ['price-asc', 'price-desc'].includes(current.get('sort'))) {
@@ -133,7 +135,7 @@ export default function ProductBrowser({ fixedCategory = null }) {
       })
       .catch(() => { if (!controller.signal.aborted) setStatus('error') })
     return () => controller.abort()
-  }, [paramsKey, fixedCategorySlug, favouritesKey, savedOnly, attempt, setParams])
+  }, [paramsKey, fixedCategorySlug, favouritesKey, savedOnly, attempt, setParams, endpoint])
 
   function toggleFilter(key, value) {
     updateParams(next => {
@@ -166,7 +168,7 @@ export default function ProductBrowser({ fixedCategory = null }) {
     setParams(next)
     document.getElementById('product-browser')?.scrollIntoView({ block: 'start' })
   }
-  function setSort(value) { updateParams(next => value === 'name-asc' ? next.delete('sort') : next.set('sort', value)) }
+  function setSort(value) { updateParams(next => value === defaultSort ? next.delete('sort') : next.set('sort', value)) }
   function applyPrice() {
     updateParams(next => {
       if (minPriceDraft) next.set('minPrice', minPriceDraft); else next.delete('minPrice')
@@ -176,12 +178,12 @@ export default function ProductBrowser({ fixedCategory = null }) {
 
   const chips = []
   if (query) chips.push({ key: 'q', value: null, label: 'Search: ' + query })
-  for (const key of filterKeys) for (const value of selected[key]) chips.push({ key, value, label: titles[key] + ': ' + chipName(key, value) })
+  for (const key of filterKeys) for (const value of selected[key]) chips.push({ key, value, label: titles[key] + ': ' + chipName(key, value, categoryOptions) })
   if (new URLSearchParams(paramsKey).has('minPrice')) chips.push({ key: 'minPrice', value: null, label: 'From ₹' + new URLSearchParams(paramsKey).get('minPrice') })
   if (new URLSearchParams(paramsKey).has('maxPrice')) chips.push({ key: 'maxPrice', value: null, label: 'To ₹' + new URLSearchParams(paramsKey).get('maxPrice') })
   if (savedOnly) chips.push({ key: 'saved', value: null, label: 'Saved products' })
 
-  const filterProps = { selected, facets, fixedCategory, minPrice: minPriceDraft, maxPrice: maxPriceDraft,
+  const filterProps = { selected, facets, fixedCategory, categoryOptions, minPrice: minPriceDraft, maxPrice: maxPriceDraft,
     onToggle: toggleFilter, onPrice: (key, value) => key === 'minPrice' ? setMinPriceDraft(value) : setMaxPriceDraft(value),
     onApplyPrice: applyPrice, onClear: clearAll }
   const pages = Math.max(1, Math.ceil(total / 24))
@@ -203,6 +205,7 @@ export default function ProductBrowser({ fixedCategory = null }) {
       </button>
       <label className="catalogue-sort">Sort by
         <select aria-label="Sort products" value={sortBy} onChange={event => setSort(event.target.value)}>
+          {defaultSort==='catalogue' && <option value="catalogue">Catalogue order</option>}
           <option value="name-asc">Name A to Z</option><option value="name-desc">Name Z to A</option><option value="newest">Newest products</option>
           {facets?.price?.available && <><option value="price-asc">Price low to high</option><option value="price-desc">Price high to low</option></>}
         </select>

@@ -10,6 +10,11 @@ const decimal = (scale = 2) => z.union([z.string(), z.number()]).transform(Strin
   .refine(value => new RegExp(`^\\d{1,9}(?:\\.\\d{1,${scale}})?$`).test(value), 'Enter a valid non-negative decimal value.')
 const status = z.enum(['draft','published','archived'])
 const expectedUpdatedAt = z.iso.datetime({ offset: true })
+const safeCtaPath=nullableText(500).refine(value=>{
+  if(value==null||value==='')return true
+  if(value.startsWith('/')&&!value.startsWith('//')&&!value.includes('\\'))return true
+  try{const url=new URL(value);return url.protocol==='https:'&&!url.username&&!url.password&&!url.port}catch{return false}
+},'Use a same-site path or a trusted HTTPS link.')
 
 export const managementSchemas = Object.freeze({
   products: z.strictObject({
@@ -67,6 +72,19 @@ export const managementSchemas = Object.freeze({
     itemType: z.enum(['product','variant']), itemId: positiveId, mode: z.enum(['increase','decrease','set']),
     quantity: decimal(3), reason: text(240,3), lowStockThreshold: decimal(3).nullable().optional()
   }),
+  bookings: z.strictObject({
+    status:z.enum(['pending','confirmed','cancelled','completed']).optional(),
+    scheduledAt:z.iso.datetime({offset:true}).optional(),note:nullableText(1000),
+    expectedUpdatedAt:expectedUpdatedAt.optional()
+  }),
+  loyalty: z.strictObject({status:z.enum(['active','frozen'])}),
+  rewards: z.strictObject({name:text(180,2),description:nullableText(2000),pointsCost:z.number().int().min(1).max(1000000000),status:z.enum(['draft','active','retired']).optional()}),
+  banners: z.strictObject({
+    heading:text(180,2),description:nullableText(1000),ctaLabel:nullableText(80),ctaPath:safeCtaPath,
+    mediaAssetId:z.number().int().positive().nullable().optional(),isEnabled:z.boolean().optional(),
+    sortOrder:z.number().int().min(0).max(65535).optional(),startsAt:z.iso.datetime({offset:true}).nullable().optional(),
+    endsAt:z.iso.datetime({offset:true}).nullable().optional(),expectedUpdatedAt:expectedUpdatedAt.optional()
+  }),
   settings: z.strictObject({ values: z.record(z.string(),z.unknown()) }),
   users: z.strictObject({
     username: username.optional(), email: z.union([z.email().max(254).toLowerCase(),z.literal(''),z.null()]).optional(), displayName: nullableText(160),
@@ -88,3 +106,21 @@ export const productVariantSchema = z.strictObject({
   sortOrder:z.number().int().min(0).max(65535).optional(),stockTrackingEnabled:z.boolean().optional(),lowStockThreshold:decimal(3).nullable().optional(),
   expectedUpdatedAt:expectedUpdatedAt.optional()
 })
+
+export const publicBookingSchema = z.strictObject({
+  requestKey:z.uuid(),name:text(160,2),phone:z.string().trim().min(7).max(32).regex(/^\+?[\d ()-]+$/),
+  email:z.union([z.email().max(254).toLowerCase(),z.literal(''),z.null()]).optional(),
+  serviceType:text(80,2),scheduledAt:z.iso.datetime({offset:true}),durationMinutes:z.number().int().min(30).max(240).refine(value=>value%30===0).optional(),
+  note:nullableText(1000)
+})
+
+export const loyaltyRegistrationSchema=z.strictObject({
+  name:text(160,2),phone:z.string().trim().min(7).max(32).regex(/^\+?[\d ()-]+$/),
+  email:z.union([z.email().max(254).toLowerCase(),z.literal(''),z.null()]).optional()
+})
+export const loyaltyAdjustmentSchema=z.strictObject({
+  memberId:positiveId,pointsDelta:z.number().int().min(-100000000).max(100000000).refine(value=>value!==0),
+  requestKey:z.uuid(),reason:text(500,4)
+})
+export const loyaltyRedemptionSchema=z.strictObject({memberId:positiveId,rewardId:positiveId,requestKey:z.uuid()})
+export const loyaltyRulesSchema=z.strictObject({pointsPer1000Inr:decimal(2),minimumPurchaseInr:decimal(2),enabled:z.boolean()})

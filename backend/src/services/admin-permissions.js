@@ -2,7 +2,8 @@ const all = Object.freeze([
   'dashboard:read', 'catalog:read', 'products:write', 'categories:write', 'brands:write',
   'colours:write', 'palettes:write', 'offers:write', 'blog:write', 'enquiries:read', 'enquiries:write',
   'customers:read', 'customers:write', 'inventory:read', 'inventory:write', 'media:write', 'settings:write',
-  'users:write', 'audit:read'
+  'users:write', 'audit:read', 'bookings:read', 'bookings:write', 'loyalty:read', 'loyalty:write',
+  'banners:write', 'enquiries:export'
 ])
 
 const rolePermissions = Object.freeze({
@@ -11,9 +12,9 @@ const rolePermissions = Object.freeze({
   super_admin: all,
   store_admin: all.filter(permission => permission !== 'users:write'),
   product_manager: ['dashboard:read', 'catalog:read', 'products:write', 'categories:write', 'brands:write', 'inventory:read', 'inventory:write'],
-  staff: ['dashboard:read', 'enquiries:read', 'enquiries:write', 'customers:read'],
-  customer_support: ['dashboard:read', 'enquiries:read', 'enquiries:write', 'customers:read'],
-  content_manager: ['dashboard:read', 'catalog:read', 'colours:write', 'palettes:write', 'offers:write', 'blog:write', 'media:write'],
+  staff: ['dashboard:read', 'enquiries:read', 'enquiries:write', 'customers:read', 'bookings:read', 'bookings:write'],
+  customer_support: ['dashboard:read', 'enquiries:read', 'enquiries:write', 'customers:read', 'bookings:read', 'bookings:write'],
+  content_manager: ['dashboard:read', 'catalog:read', 'colours:write', 'palettes:write', 'offers:write', 'blog:write', 'media:write', 'banners:write'],
   read_only: ['dashboard:read', 'catalog:read', 'inventory:read']
 })
 

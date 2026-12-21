@@ -7,19 +7,23 @@ import ProductCatalogueScene from '../../components/three/scenes/ProductCatalogu
 import ProductsHeroArtwork from '../../components/catalogue/ProductsHeroArtwork'
 import ProductBrowser from '../../components/catalogue/ProductBrowser'
 import BrandShowcase from '../../components/catalogue/BrandShowcase'
-import { categories } from '../../utils/catalogue'
+import { categories,categoryApiSlugs } from '../../utils/catalogue'
 import { categoryContent } from '../../utils/categoryContent'
 import { request } from '../../services/api'
+import { useBusiness } from '../../context/Business'
+import { WhatsApp } from '../../components/layout/Contacts'
 import './catalogue.css'
 
 export default function Products() {
-  const [counts, setCounts] = useState(null)
+  const { business } = useBusiness()
+  const [directory, setDirectory] = useState([])
+  const counts = Object.fromEntries(directory.filter(item=>item.product_count!=null && Number.isFinite(Number(item.product_count)))
+    .map(item=>[item.slug,Number(item.product_count)]))
   useEffect(() => {
     const controller = new AbortController()
     request('/categories', { signal: controller.signal })
-      .then(items => setCounts(Object.fromEntries(items.filter(item => Number.isFinite(Number(item.product_count)))
-        .map(item => [item.slug, Number(item.product_count)]))))
-      .catch(() => { if (!controller.signal.aborted) setCounts(null) })
+      .then(items => { if (Array.isArray(items)) setDirectory(items) })
+      .catch(() => { if (!controller.signal.aborted) setDirectory([]) })
     return () => controller.abort()
   }, [])
 
@@ -34,6 +38,7 @@ export default function Products() {
           <div className="products-hero-actions">
             <a className="pill primary" href="#category-showcase">Browse Categories <ArrowRight size={18} /></a>
             <a className="pill outlined" href="#product-browser">Explore Products <Search size={17} /></a>
+            {business.whatsappEnabled !== false && <WhatsApp number={business.whatsapp} message={business.whatsappGeneralMessage} />}
           </div>
           <small>Published product information appears when verified records are available.</small>
         </div>
@@ -53,7 +58,7 @@ export default function Products() {
         <p>Explore the approved store categories. Product counts appear only when they can be verified.</p></div>
       <div className="products-category-grid">{categories.map(({ name, slug }, index) => {
         const content = categoryContent[slug]
-        const count = counts?.[slug]
+        const count = counts?.[slug] ?? counts?.[categoryApiSlugs[slug]]
         return <Link className={'products-category-card products-cat-' + index} key={slug} to={'/categories/' + slug}
           style={{ '--category-accent': content.accent, '--category-wash': content.wash }}>
           <span className="products-category-number">0{index + 1}</span><CategoryArt slug={slug} />
@@ -72,6 +77,6 @@ export default function Products() {
     </div></section>
 
     <BrandShowcase />
-    <ProductBrowser />
+    <ProductBrowser categoryOptions={directory.length ? directory.map(item=>categories.find(category=>category.slug===item.slug)||item) : categories} />
   </div>
 }

@@ -8,9 +8,9 @@ export const collections = {
 }
 export const categoryCopy = ['Colour for everyday spaces.','A fresh face for outside surfaces.','Explore protection from moisture.','Bring out the beauty of wood.','Colour and care for metal.','Prepare a smooth foundation.','Start with the right base.','The tools behind a great finish.']
 export const features = [
-  ['AI Room Colour Visualizer','Explore a future preview of your chosen colours.','/visualizer','swatches'],
-  ['AI Colour Recommendations','Colour suggestions for your next project.','/colours','swatches'],
-  ['Before and After Comparison','A future way to compare your colour ideas.','/visualizer','interior-paints'],
+  ['AI Room Colour Visualizer','See new paint colours on your own walls.','/visualizer','swatches'],
+  ['Colour Harmonies','Find colours that work together in the gallery.','/colours','swatches'],
+  ['Before and After Comparison','Slide between your original photo and a painted preview.','/visualizer','interior-paints'],
   ['Painter Booking','A simpler way to plan painting support.','/booking','brushes-and-tools'],
   ['Loyalty Rewards','Discover the upcoming rewards programme.','/loyalty','primer'],
   ['Digital Catalogue','A future home for the verified paint range.','/catalogue','swatches']

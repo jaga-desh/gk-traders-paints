@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import {
-  Activity, Archive, BarChart3, BookOpen, Boxes, Building2, ChevronLeft, ChevronRight, CircleHelp,
+  Activity, Archive, BarChart3, BookOpen, Boxes, Building2, CalendarDays, ChevronLeft, ChevronRight, CircleHelp,
   ClipboardList, FileImage, Gem, LayoutDashboard, LogOut, Menu, Package, Palette, Pencil, Plus, Search,
   Settings, ShieldCheck, Store, Tag, Users, X
 } from 'lucide-react'
@@ -11,10 +11,16 @@ import AdminEditor from './AdminEditor'
 import InventoryEditor from './InventoryEditor'
 import PasswordForm from './PasswordForm'
 import MediaUpload from './MediaUpload'
+import BookingManager from './BookingManager'
+import LoyaltyManager from './LoyaltyManager'
+import EnquiryExport from './EnquiryExport'
+import BulkProductImport from './BulkProductImport'
+import CatalogueManager from './CatalogueManager'
 
 const sections = [
   { path: '/admin', label: 'Overview', permission: 'dashboard:read', icon: LayoutDashboard },
   { path: '/admin/products', label: 'Products', resource: 'products', permission: 'catalog:read', writePermission:'products:write', icon: Package },
+  { path: '/admin/catalogue', label: 'Digital Catalogue', resource: 'catalogue', permission:'settings:write', icon:BookOpen },
   { path: '/admin/categories', label: 'Categories', resource: 'categories', permission: 'catalog:read', writePermission:'categories:write', icon: Boxes },
   { path: '/admin/brands', label: 'Brands', resource: 'brands', permission: 'catalog:read', writePermission:'brands:write', icon: Building2 },
   { path: '/admin/colours', label: 'Colours', resource: 'colours', permission: 'catalog:read', writePermission:'colours:write', icon: Palette },
@@ -22,6 +28,11 @@ const sections = [
   { path: '/admin/offers', label: 'Offers', resource: 'offers', permission: 'catalog:read', writePermission:'offers:write', icon: Tag },
   { path: '/admin/blog', label: 'Blog guides', resource: 'blog', permission: 'catalog:read', writePermission:'blog:write', icon: BookOpen },
   { path: '/admin/enquiries', label: 'Enquiries', resource: 'enquiries', permission: 'enquiries:read', writePermission:'enquiries:write', icon: ClipboardList },
+  { path: '/admin/bookings', label: 'Bookings', resource: 'bookings', permission: 'bookings:read', writePermission:'bookings:write', icon: CalendarDays },
+  { path: '/admin/loyalty', label: 'Loyalty members', resource: 'loyalty', permission: 'loyalty:read', writePermission:'loyalty:write', icon: Gem },
+  { path: '/admin/rewards', label: 'Rewards', resource: 'rewards', permission: 'loyalty:read', writePermission:'loyalty:write', icon: Gem },
+  { path: '/admin/loyalty_transactions', label: 'Points history', resource: 'loyalty_transactions', permission: 'loyalty:read', icon: Activity },
+  { path: '/admin/banners', label: 'Homepage banners', resource: 'banners', permission: 'banners:write', writePermission:'banners:write', icon: FileImage },
   { path: '/admin/customers', label: 'Customers', resource: 'customers', permission: 'customers:read', writePermission:'customers:write', icon: Users },
   { path: '/admin/inventory', label: 'Inventory', resource: 'inventory', permission: 'inventory:read', writePermission:'inventory:write', icon: Archive },
   { path: '/admin/media', label: 'Media library', resource: 'media', permission: 'media:write', writePermission:'media:write', icon: FileImage },
@@ -31,7 +42,7 @@ const sections = [
 ]
 
 const columns = {
-  products: [['name', 'Product'], ['sku', 'SKU'], ['product_code', 'Product code'], ['price_inr', 'Price (INR)'], ['status', 'Status'], ['updated_at', 'Updated']],
+  products: [['name', 'Product'], ['id','Record ID'], ['sku', 'SKU'], ['product_code', 'Product code'], ['price_inr', 'Price (INR)'], ['status', 'Status'], ['updated_at', 'Updated']],
   categories: [['name', 'Category'], ['slug', 'Slug'], ['description', 'Description'], ['sort_order', 'Display order'], ['status', 'Status']],
   brands: [['name', 'Brand'], ['slug', 'Slug'], ['website_url', 'Website'], ['status', 'Status'], ['sort_order', 'Display order']],
   colours: [['name', 'Shade'], ['code', 'Shade code'], ['hex_value', 'HEX'], ['family', 'Family'], ['finish', 'Finish'], ['status', 'Status']],
@@ -39,20 +50,28 @@ const columns = {
   offers: [['title', 'Offer'], ['offer_type', 'Type'], ['discount_type', 'Discount'], ['discount_value', 'Value'], ['starts_at', 'Starts'], ['ends_at', 'Ends'], ['status', 'Status']],
   blog: [['title','Guide'],['slug','Slug'],['excerpt','Summary'],['status','Publication'],['published_at','Published']],
   enquiries: [['reference', 'Reference'], ['name', 'Customer'], ['phone', 'Phone'], ['email', 'Email'], ['enquiry_type', 'Type'], ['interested_product', 'Product'], ['status', 'Status'], ['created_at', 'Received']],
+  bookings: [['booking_reference','Reference'],['customer_name','Customer'],['customer_phone','Phone'],['service_type','Appointment'],['scheduled_at','Date and time'],['duration_minutes','Minutes'],['status','Status'],['created_at','Requested']],
+  loyalty: [['membership_code','Membership'],['full_name','Member'],['phone','Phone'],['email','Email'],['points_balance','Points'],['status','Status'],['created_at','Joined']],
+  rewards: [['name','Reward'],['description','Description'],['points_cost','Points cost'],['status','Status'],['updated_at','Updated']],
+  loyalty_transactions: [['membership_code','Membership'],['full_name','Member'],['kind','Transaction'],['points_delta','Change'],['verified_purchase_ref','Verified purchase'],['reason','Reason'],['created_at','When']],
+  banners: [['heading','Heading'],['media_asset_id','Image asset'],['is_enabled','Published'],['sort_order','Order'],['starts_at','Starts'],['ends_at','Ends'],['updated_at','Updated']],
   customers: [['full_name', 'Customer'], ['email', 'Email'], ['phone', 'Phone'], ['status', 'Account'], ['created_at', 'Added']],
   inventory: [['name', 'Item'], ['sku', 'SKU'], ['stock_quantity', 'Quantity'], ['low_stock_threshold', 'Low-stock threshold'], ['item_type', 'Type']],
-  media: [['original_name', 'File'], ['media_type', 'Use'], ['mime_type', 'Format'], ['size_bytes', 'Size'], ['alt_text', 'Alt text'], ['created_at', 'Uploaded']],
+  media: [['original_name', 'File'], ['id','Asset ID'], ['media_type', 'Use'], ['mime_type', 'Format'], ['size_bytes', 'Size'], ['alt_text', 'Alt text'], ['created_at', 'Uploaded']],
   users: [['username', 'Username'], ['email', 'Contact email'], ['role', 'Role'], ['status', 'Status'], ['created_at', 'Added']],
   settings: [['setting_key', 'Setting'], ['setting_value', 'Public value'], ['updated_at', 'Last updated'], ['updated_by', 'Updated by']],
   audit: [['action_name', 'Action'], ['resource_type', 'Area'], ['resource_id', 'Record'], ['actor_id', 'Staff ID'], ['created_at', 'When']],
 }
 
-const statusFilters = ['draft', 'published', 'archived', 'new', 'in_progress', 'resolved', 'closed', 'active', 'disabled', 'hidden']
+const statusFilters = ['draft', 'published', 'archived', 'new', 'in_progress', 'resolved', 'closed', 'active', 'disabled', 'hidden','pending','confirmed','cancelled','completed','frozen','retired']
 const sortable = {
   products: ['name', 'price_inr', 'status', 'updated_at'], categories: ['name', 'sort_order', 'status'],
   brands: ['name', 'sort_order', 'status'], colours: ['name', 'family', 'status', 'updated_at'],
   palettes: ['name', 'status', 'updated_at'], offers: ['title', 'starts_at', 'ends_at', 'status'],
   enquiries: ['created_at', 'status', 'name'], customers: ['full_name', 'created_at', 'status'],
+  bookings:['scheduled_at','status','customer_name','created_at'],loyalty:['membership_code','full_name','points_balance','status','created_at'],
+  rewards:['name','points_cost','status','created_at'],loyalty_transactions:['created_at','kind','points_delta'],
+  banners:['heading','sort_order','starts_at','ends_at'],
   users: ['username', 'email', 'created_at', 'status'], settings: ['setting_key'], audit: ['created_at', 'action_name', 'resource_type'],
   media: ['original_name', 'media_type', 'created_at']
 }
@@ -74,7 +93,7 @@ function Status({ value }) {
 function Metric({ label, value, footnote, icon: Icon, tone = '' }) {
   return <article className={'admin-metric ' + tone}>
     <span className="admin-metric-icon"><Icon size={19} aria-hidden="true" /></span>
-    <p>{label}</p><strong>{Number(value || 0).toLocaleString('en-IN')}</strong>
+    <p>{label}</p><strong>{value == null ? '—' : Number(value).toLocaleString('en-IN')}</strong>
     {footnote && <small>{footnote}</small>}
   </article>
 }
@@ -94,7 +113,10 @@ function MiniChart({ title, items, format = value => value }) {
 function Dashboard({ data, loading, error, retry }) {
   if (loading || !data && !error) return <div className="admin-dashboard-loading" aria-label="Loading dashboard"><LoadingSkeleton /><LoadingSkeleton /><LoadingSkeleton /></div>
   if (error) return <ErrorState onRetry={retry}>Dashboard data is unavailable. {error}</ErrorState>
-  const { products, categories, brands, colours, offers, enquiries, inventory, charts } = data
+  const { products, categories, brands, colours, offers, enquiries, inventory, charts = {} } = data
+  const bookings = data.bookings || { configured: false }
+  const loyalty = data.loyalty || { configured: false }
+  const recentActivities = data.recentActivities || []
   return <>
     <div className="admin-page-heading">
       <div><p className="admin-eyebrow">Store operations</p><h1>Good day</h1><p>Here is the latest view of your paint store.</p></div>
@@ -107,17 +129,30 @@ function Dashboard({ data, loading, error, retry }) {
       <Metric label="Verified colours" value={colours.published} footnote="Published manufacturer shades" icon={Palette} tone="lavender" />
       <Metric label="Active offers" value={offers.active} footnote={`${offers.upcoming} upcoming · ${offers.expired} expired`} icon={Tag} tone="peach" />
       <Metric label="New enquiries" value={enquiries.new} footnote={`${enquiries.inProgress} in progress · ${enquiries.resolved} resolved`} icon={ClipboardList} tone="mint" />
+      <Metric label="In-stock items" value={inventory.configured ? inventory.available : null} footnote={inventory.configured ? `${inventory.trackedProducts} tracked items` : 'Stock tracking not configured'} icon={Package} tone="sky" />
+      <Metric label="Low-stock items" value={inventory.configured ? inventory.lowStock : null} footnote={inventory.configured && inventory.unknownQuantity ? `${inventory.unknownQuantity} quantities unknown` : 'Based on recorded stock thresholds'} icon={Archive} tone="peach" />
+      <Metric label="Pending bookings" value={bookings.configured ? bookings.pending : null} footnote={bookings.configured ? 'Awaiting confirmation' : 'Booking records not configured'} icon={ClipboardList} />
+      <Metric label="Confirmed bookings" value={bookings.configured ? bookings.confirmed : null} footnote={bookings.configured ? 'Current database records' : 'Booking records not configured'} icon={ClipboardList} tone="mint" />
+      <Metric label="Loyalty members" value={loyalty.configured ? loyalty.members : null} footnote={loyalty.configured ? 'Active accounts' : 'Loyalty records not configured'} icon={Gem} tone="lavender" />
     </section>
     <section className="admin-dashboard-charts" aria-label="Store reporting">
-      <MiniChart title="Products by category" items={charts.productsByCategory} />
-      <MiniChart title="Enquiries this week" items={charts.enquiriesByDay} />
-      <MiniChart title="Enquiries by type" items={charts.enquiriesByType} />
-      <MiniChart title="Publication status" items={charts.productStatus} />
-      <MiniChart title="Offer status" items={charts.offerStatus} />
+      <MiniChart title="Products by category" items={charts.productsByCategory || []} />
+      <MiniChart title="Enquiries this week" items={charts.enquiriesByDay || []} />
+      <MiniChart title="Enquiries by type" items={charts.enquiriesByType || []} />
+      <MiniChart title="Publication status" items={charts.productStatus || []} />
+      <MiniChart title="Offer status" items={charts.offerStatus || []} />
       <section className="admin-panel admin-inventory-note">
         <div className="admin-panel-heading"><div><p className="admin-eyebrow">Stock overview</p><h2>Inventory</h2></div><Archive size={20} aria-hidden="true" /></div>
         {inventory.configured ? <p>{inventory.trackedProducts} tracked items · {inventory.lowStock} at or below their threshold.</p>
           : <p className="admin-muted">Stock tracking is not configured. Quantities are not treated as zero.</p>}
+      </section>
+      <section className="admin-panel admin-activity-panel" aria-label="Recent activities">
+        <div className="admin-panel-heading"><div><p className="admin-eyebrow">Audit log</p><h2>Recent activity</h2></div><Activity size={20} aria-hidden="true" /></div>
+        {recentActivities.length ? <ul className="admin-activity-list">{recentActivities.map((item, index) => <li key={item.id || `${item.action}-${index}`}>
+          <span className="admin-activity-icon"><Activity size={15} aria-hidden="true" /></span>
+          <span><b>{String(item.action || 'Activity').replaceAll('_', ' ')}</b><small>{[item.resourceType, item.resourceId && `record ${item.resourceId}`].filter(Boolean).join(' · ') || 'Store activity'}</small></span>
+          <time dateTime={item.createdAt}>{dateText(item.createdAt)}</time>
+        </li>)}</ul> : <p className="admin-muted">No activity has been recorded yet.</p>}
       </section>
     </section>
     <p className="admin-data-note">Counts and charts come from the store database. Sales, revenue and traffic are not shown because those records are not configured.</p>
@@ -128,6 +163,7 @@ function ResourcePage({ section, token, permissions, onSession }) {
   const [term, setTerm] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
+  const [dateFilters,setDateFilters]=useState({from:'',to:'',type:''})
   const [sort, setSort] = useState('')
   const [direction, setDirection] = useState('asc')
   const [page, setPage] = useState(1)
@@ -146,6 +182,11 @@ function ResourcePage({ section, token, permissions, onSession }) {
     const params = new URLSearchParams({ page: String(page), pageSize: '20' })
     if (search) params.set('q', search)
     if (status) params.set('status', status)
+    if(section.resource==='enquiries'){
+      if(dateFilters.from)params.set('from',dateFilters.from)
+      if(dateFilters.to)params.set('to',dateFilters.to)
+      if(dateFilters.type)params.set('type',dateFilters.type)
+    }
     if (sort) { params.set('sort', sort); params.set('direction', direction) }
     setLoading(true)
     setError('')
@@ -161,11 +202,11 @@ function ResourcePage({ section, token, permissions, onSession }) {
       else if (current) setError(problem.status === 503 ? 'The database or this module is unavailable.' : problem.message)
     }).finally(() => { if (current) setLoading(false) })
     return () => { current = false }
-  }, [section.resource, token, search, status, page, sort, direction, reload, onSession])
+  }, [section.resource, token, search, status, dateFilters, page, sort, direction, reload, onSession])
 
   const fields = columns[section.resource] || []
   const canWrite=Boolean(section.writePermission&&permissions?.includes(section.writePermission))
-  const canCreate=['products','categories','brands','colours','palettes','offers','blog','users'].includes(section.resource)
+  const canCreate=['products','categories','brands','colours','palettes','offers','blog','users','rewards','banners'].includes(section.resource)
   const canEditSettings=section.resource==='settings'&&canWrite
   const pages = Math.max(1, Math.ceil((result?.total || 0) / 20))
   const settingsRows = useMemo(() => {
@@ -213,6 +254,8 @@ function ResourcePage({ section, token, permissions, onSession }) {
   function display(value, key) {
     if (key === 'price_inr' || key === 'discount_value') return money(value)
     if (key.endsWith('_at')) return dateText(value)
+    if (key === 'is_enabled') return Number(value) ? 'Published' : 'Draft'
+    if (['duration_minutes','points_balance','points_cost','points_delta','sort_order'].includes(key)) return value == null ? '—' : Number(value).toLocaleString('en-IN')
     if (key === 'stock_quantity' || key === 'low_stock_threshold' || key === 'size_bytes') return value == null ? '—' : Number(value).toLocaleString('en-IN')
     if (key === 'setting_value') return readable(value)
     return readable(value)
@@ -225,7 +268,11 @@ function ResourcePage({ section, token, permissions, onSession }) {
         :canWrite&&canCreate?<button className="admin-create-button" type="button" onClick={()=>{setEditorError('');setEditor({mode:'create',record:{}})}}><Plus size={17} /> New {section.label.replace(/s$/,'').toLowerCase()}</button>:<span className="admin-readonly"><ShieldCheck size={15} aria-hidden="true" /> {canWrite?'Database management':'Database view'}</span>}
     </div>
     {notice&&<p className="admin-save-notice" role="status">{notice}</p>}
+    {section.resource==='products'&&canWrite&&<BulkProductImport token={token} onSaved={()=>setReload(value=>value+1)} />}
     {section.resource==='media'&&canWrite&&<MediaUpload token={token} onSaved={()=>setReload(value=>value+1)} />}
+    {section.resource==='bookings'&&<BookingManager token={token} canWrite={canWrite} onSession={onSession} onSaved={()=>setReload(value=>value+1)} />}
+    {section.resource==='loyalty'&&<LoyaltyManager token={token} canWrite={canWrite} onSession={onSession} onSaved={()=>setReload(value=>value+1)} />}
+    {section.resource==='enquiries'&&permissions?.includes('enquiries:export')&&<EnquiryExport token={token} status={status} filters={dateFilters} onChange={value=>{setDateFilters(value);setPage(1)}} onSession={onSession} />}
     {editorError&&!editor&&<ErrorState>{editorError}</ErrorState>}
     {editor&&(section.resource==='inventory'?<InventoryEditor key={`${editor.record.item_type}-${editor.record.id}`} record={editor.record} token={token} onCancel={()=>setEditor(null)} onSaved={()=>{setEditor(null);setNotice('Inventory adjustment saved.');setReload(value=>value+1)}} />:<AdminEditor key={editor.record?.id||editor.mode} resource={section.resource} label={section.label.replace(/s$/,'')} mode={editor.mode} record={editor.record} token={token} saving={saving} error={editorError} onSave={saveRecord} onCancel={()=>{setEditor(null);setEditorError('')}} />)}
     <section className="admin-panel admin-table-panel">
@@ -235,11 +282,14 @@ function ResourcePage({ section, token, permissions, onSession }) {
           <Search size={18} aria-hidden="true" /><input id="admin-search" value={term} onChange={event => setTerm(event.target.value)} placeholder={`Search ${section.label.toLowerCase()}`} />
           <button type="submit">Search</button>
         </form>
-        {columns[section.resource]?.some(([key]) => ['status'].includes(key)) && <label className="admin-filter">Status
+        {(columns[section.resource]?.some(([key]) => ['status'].includes(key))||section.resource==='banners') && <label className="admin-filter">Status
           <select value={status} onChange={event => { setStatus(event.target.value); setPage(1) }}>
-            <option value="">All statuses</option>{(section.resource === 'customers' ? ['active','disabled'] : statusFilters).map(value => <option key={value} value={value}>{value.replaceAll('_', ' ')}</option>)}
+            <option value="">All statuses</option>{(section.resource==='banners'?[['1','Published'],['0','Draft']]:(section.resource==='customers'?['active','disabled']:statusFilters).map(value=>[value,value.replaceAll('_',' ')] )).map(([value,label])=><option key={value} value={value}>{label}</option>)}
           </select>
         </label>}
+        {section.resource==='enquiries'&&<label className="admin-filter">Type<select value={dateFilters.type} onChange={event=>{setDateFilters({...dateFilters,type:event.target.value});setPage(1)}}><option value="">All types</option>{['general','product','quotation','colour','calculator','offer','waterproofing','bulk','painter','other'].map(value=><option key={value}>{value}</option>)}</select></label>}
+        {section.resource==='enquiries'&&<label className="admin-filter">From<input type="date" value={dateFilters.from} onChange={event=>{setDateFilters({...dateFilters,from:event.target.value});setPage(1)}}/></label>}
+        {section.resource==='enquiries'&&<label className="admin-filter">To<input type="date" value={dateFilters.to} onChange={event=>{setDateFilters({...dateFilters,to:event.target.value});setPage(1)}}/></label>}
       </div>
       {error ? <ErrorState onRetry={() => setReload(value => value + 1)}>{error}</ErrorState>
         : loading ? <div className="admin-table-loading"><LoadingSkeleton /><LoadingSkeleton /><LoadingSkeleton /></div>
@@ -348,6 +398,7 @@ export default function Admin({ session, onSession }) {
           ? <section className="admin-panel admin-unavailable-page"><div className="admin-login-icon"><ShieldCheck size={22} /></div><h1>This screen is not enabled</h1><p>Management actions are unavailable until the reviewed database changes and permissions are deployed.</p><Link to={section.path}>Return to {section.label.toLowerCase()}</Link></section>
           : location.pathname === '/admin/profile'
           ? <><div className="admin-page-heading"><div><p className="admin-eyebrow">Account</p><h1>My profile</h1><p>Signed-in account details and session information.</p></div></div><section className="admin-panel admin-profile-card"><div className="admin-profile-icon">{(session.user.username || session.user.email || 'A').slice(0, 1).toUpperCase()}</div><div><p className="admin-eyebrow">Username</p><h2>{session.user.username || session.user.email}</h2>{session.user.email&&<p>Contact email: <strong>{session.user.email}</strong></p>}<p>Role: <strong>{String(session.user.role).replaceAll('_', ' ')}</strong></p><p>Sessions expire after 15 minutes. Signing out revokes this session on the server.</p></div></section><PasswordForm token={session.token} onSession={onSession} /></>
+            : section.resource==='catalogue' ? <CatalogueManager token={session.token}/>
             : section.resource ? <ResourcePage key={section.resource} section={section} token={session.token} permissions={session.permissions} onSession={onSession} />
             : <Dashboard data={dashboard} loading={loading} error={error} retry={() => setReload(value => value + 1)} />}
       </main>

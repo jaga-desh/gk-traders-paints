@@ -1,59 +1,61 @@
-import { lazy, Suspense } from 'react'
+﻿import { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
 import { PublicLayout, AdminLayout } from '../components/layout/Layouts'
 import Home from '../pages/Home'
-import Login from '../pages/Admin/Login'
-import Admin from '../pages/Admin'
-import NotFound from '../pages/NotFound'
-import Products from '../pages/Products'
-import ProductDetails from '../pages/ProductDetails'
-import ProductsCategory from '../pages/Products/Category'
-import ColourGallery from '../pages/ColourGallery'
-import PaintCalculator from '../pages/PaintCalculator'
-import Offers from '../pages/Offers'
-import OfferDetails from '../pages/Offers/Details'
-import Contact from '../pages/Contact/ContactPage'
-import Visualizer from '../pages/Visualizer'
-import Booking from '../pages/Booking'
-import Loyalty from '../pages/Loyalty'
-import Blog from '../pages/Blog'
-import BlogDetails from '../pages/Blog/Details'
-import Catalogue from '../pages/Catalogue'
-import Privacy from '../pages/Privacy'
-import Terms from '../pages/Terms'
 
-const Studio = import.meta.env.DEV ? lazy(() => import('../components/three/showcase/Showcase')) : null
+const Login = lazy(() => import('../pages/Admin/Login'))
+const Admin = lazy(() => import('../pages/Admin'))
+const NotFound = lazy(() => import('../pages/NotFound'))
+const Products = lazy(() => import('../pages/Products'))
+const ProductDetails = lazy(() => import('../pages/ProductDetails'))
+const ProductsCategory = lazy(() => import('../pages/Products/Category'))
+const ColourGallery = lazy(() => import('../pages/ColourGallery'))
+const PaintCalculator = lazy(() => import('../pages/PaintCalculator'))
+const Offers = lazy(() => import('../pages/Offers'))
+const OfferDetails = lazy(() => import('../pages/Offers/Details'))
+const Contact = lazy(() => import('../pages/Contact/ContactPage'))
+const Booking = lazy(() => import('../pages/Booking'))
+const Loyalty = lazy(() => import('../pages/Loyalty'))
+const Blog = lazy(() => import('../pages/Blog'))
+const BlogDetails = lazy(() => import('../pages/Blog/Details'))
+const Catalogue = lazy(() => import('../pages/Catalogue'))
+const Privacy = lazy(() => import('../pages/Privacy'))
+const Terms = lazy(() => import('../pages/Terms'))
 const About = lazy(() => import('../pages/About'))
+const Visualizer = lazy(() => import('../pages/Visualizer'))
+const Studio = import.meta.env.DEV ? lazy(() => import('../components/three/showcase/Showcase')) : null
+
+function page(component) {
+  return <Suspense fallback={<div className="route-loading wrap" role="status">Loading page…</div>}>{component}</Suspense>
+}
 
 export default function SiteRoutes({ session, onSession }) {
-  return (
-    <Routes>
-      {import.meta.env.DEV && <Route path="/dev/3d" element={<Suspense fallback={<p role="status">Loading studio…</p>}><Studio /></Suspense>} />}
-      <Route element={<PublicLayout />}>
+  return <Routes>
+    {import.meta.env.DEV && <Route path="/dev/3d" element={page(<Studio />)} />}
+    <Route element={<PublicLayout />}>
       <Route path="/" element={<Home />} />
-      <Route path="/about" element={<Suspense fallback={<p role="status">Loading About Us page…</p>}><About /></Suspense>} />
-      <Route path="/products" element={<Products />} />
-      <Route path="/products/:slug" element={<ProductDetails />} />
-      <Route path="/categories/:slug" element={<ProductsCategory />} />
-      <Route path="/colours" element={<ColourGallery />} />
-      <Route path="/calculator" element={<PaintCalculator />} />
-      <Route path="/offers" element={<Offers />} />
-      <Route path="/offers/:slug" element={<OfferDetails />} />
-      <Route path="/contact" element={<Contact />} />
-      <Route path="/visualizer" element={<Visualizer />} />
-      <Route path="/booking" element={<Booking />} />
-      <Route path="/loyalty" element={<Loyalty />} />
-      <Route path="/blog" element={<Blog />} />
-      <Route path="/blog/:slug" element={<BlogDetails />} />
-      <Route path="/catalogue" element={<Catalogue />} />
-      <Route path="/privacy" element={<Privacy />} />
-      <Route path="/terms" element={<Terms />} />
-      <Route path="*" element={<NotFound />} />
-      </Route>
-      <Route element={<AdminLayout />}>
-        <Route path="/admin/login" element={<Login onSession={onSession} />} />
-        <Route path="/admin/*" element={<Admin session={session} onSession={onSession} />} />
-      </Route>
-    </Routes>
-  )
+      <Route path="/about" element={page(<About />)} />
+      <Route path="/products" element={page(<Products />)} />
+      <Route path="/products/:slug" element={page(<ProductDetails />)} />
+      <Route path="/categories/:slug" element={page(<ProductsCategory />)} />
+      <Route path="/colours" element={page(<ColourGallery />)} />
+      <Route path="/calculator" element={page(<PaintCalculator />)} />
+      <Route path="/offers" element={page(<Offers />)} />
+      <Route path="/offers/:slug" element={page(<OfferDetails />)} />
+      <Route path="/contact" element={page(<Contact />)} />
+      <Route path="/visualizer" element={page(<Visualizer />)} />
+      <Route path="/booking" element={page(<Booking />)} />
+      <Route path="/loyalty" element={page(<Loyalty />)} />
+      <Route path="/blog" element={page(<Blog />)} />
+      <Route path="/blog/:slug" element={page(<BlogDetails />)} />
+      <Route path="/catalogue" element={page(<Catalogue />)} />
+      <Route path="/privacy" element={page(<Privacy />)} />
+      <Route path="/terms" element={page(<Terms />)} />
+      <Route path="*" element={page(<NotFound />)} />
+    </Route>
+    <Route element={<AdminLayout />}>
+      <Route path="/admin/login" element={page(<Login onSession={onSession} />)} />
+      <Route path="/admin/*" element={page(<Admin session={session} onSession={onSession} />)} />
+    </Route>
+  </Routes>
 }

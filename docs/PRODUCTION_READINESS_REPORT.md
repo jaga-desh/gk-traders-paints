@@ -1,65 +1,49 @@
-# Production readiness review
+﻿# Production readiness report
 
-**19 December 2026 · Local Migration 008 and reviewed runtime grants applied · No public deployment**
+> **Superseding status, 20 December 2026:** Local MariaDB remains a separate maintenance issue and was not started or repaired. The TiDB Cloud isolated Migration 010 rehearsal passed, with 32/32 database integration tests. Unit tests passed 202/202; the last Playwright run passed 151/151 before the backend-only changes. Fresh local production-mode smoke against TiDB returned API health/readiness HTTP 200 and zero browser page errors. Public deployment remains **NO-GO** pending a verified production recovery point, production migration/owner approvals, initial-source review and hosting deployment. See [release readiness](DEPLOYMENT_RELEASE_READINESS.md). Sections below preserve earlier local verification history.
 
-**Current Approval D state:** The runtime account has the exact 36 table-grant entries required by the reviewed [matrix](RUNTIME_DATABASE_PERMISSION_MATRIX.md), with zero schema and global privileges. Isolated admin management persistence passed 13/13 groups, and the original account reads the 008 tracker. Original client data and schema are unchanged by the grant operation. Live owner authentication and authorized admin writes still need separate approval and verification. The historical text below records earlier approval checkpoints and must not be read as the current grant state. See [verification](RUNTIME_DATABASE_PERMISSION_VERIFICATION.md).
+**Review date:** 20 December 2026  
+**Workspace:** D:\G K paints  
+**Scope:** local code review, local MariaDB connectivity and regression testing only
 
-Fresh Approval D regression passed **123 unit, 120 Playwright and seven guarded database integration tests**, 250/250 total with zero failed or skipped. ESLint, production build, production smoke and the production dependency audit passed. Final HTTP checks returned 200 for frontend, API health/readiness and public feeds, and 401 for unauthenticated admin dashboard access. The protected grant evidence showed 266/266 unchanged table checksums and 296/296 table integrity checks. The separate [owner verification proposal](PHASE_13J_OWNER_AUTHENTICATION_PROPOSAL.md) and [blog correction proposal](BLOG_COMPATIBILITY_PROPOSAL.md) have not been executed.
+## Current release status
 
-Phase 13J inspection found one active admin account and no owner or super-admin account. The approved owner login therefore stopped before credential entry. Live admin reads are not accepted until an intended owner account is designated or provisioned with separate authorization. See [Phase 13J](PHASE_13J_REPORT.md).
+**Public deployment remains blocked.** The local database rehearsal passed on 20 December 2026.
 
-The application schema is on the approved 008 marker. Public API readiness remains HTTP 200. The runtime permissions in the [matrix](RUNTIME_DATABASE_PERMISSION_MATRIX.md) have been granted and verified. Owner authentication, live admin write verification and deployment remain separate gates. The temporary migration account has been removed.
+The final suites passed 197 unit tests, 150 Playwright tests and 29 database integration tests including 11 owner cases. **376 passed, 0 failed, 0 skipped.** ESLint, production build and local smoke passed. Liveness and readiness returned HTTP 200 with zero smoke browser errors. The dependency audit reported zero vulnerabilities.
 
-> Local MariaDB root protection, phpMyAdmin cookie authentication and live Migration 008 are in place. Owner authentication, private infrastructure, HTTPS, storage, secrets and release approval remain outstanding. See [Phase 13I](PHASE_13I_REPORT.md).
+The [fresh recovery report](FRESH_ISOLATED_RECOVERY_REPORT.md) records successful Migration 010 execution, repeatability, enforcement checks and physical restore on separate loopback copies. In this acceptance continuation, the latest owner session was revoked on sign-out, all five unauthenticated admin API checks returned 401, and the isolated MariaDB suite passed 29/29 tests including all 11 owner cases and direct expired/future session checks. The current live MariaDB baseline is documented in [the execution plan](MIGRATION_010_LIVE_EXECUTION_PLAN.md). No live migration, live credential reset, deployment or push occurred.
 
-## Current local state
+A guarded run of public endpoints produced zero database permission errors. The browser suite still emits a Three.js clock deprecation warning. Public API routes returned zero database permission errors after the guard fix.
 
-MariaDB 10.4.32, API 4000, Vite 5173 and Apache are active locally. MariaDB binds to `127.0.0.1`; the three existing root host entries require the password kept in the user's password manager and DPAPI-protected local store. API liveness/readiness and frontend return HTTP 200. Fresh Phase 13H regression: 123 unit, 120 Playwright and 7 database integration tests passed; lint, build, smoke and `npm audit --omit=dev` passed.
+## Readiness findings
 
-The [cookie verification](PHASE_13H_REPORT.md#website-regression-after-the-cookie-change) includes the earlier About timeout and the successful full rerun. Phase 13H is accepted with 258/259 historical checksums, including 36/36 client matches. The owner retained the automatic preference timestamp.
+| Area | Verified scope | Remaining requirement |
+|---|---|---|
+| Authentication | Latest live owner session revoked; five unauthenticated routes returned 401; isolated expired/future session checks passed | Full owner idle-time browser wait and hands-on admin/staff acceptance |
+| Booking, loyalty and banners | Isolated Migration 010 and physical clone rollback evidence passed; live backup and schema preflight are recorded | Restore the fresh logical dump in isolation, then obtain separate approval before live account/grant setup or Migration 010 |
+| Product inventory | Previously documented empty catalogue with six brands and eight categories | Owner-approved products, prices, stock and shades |
+| SEO | Route metadata and domain-neutral robots generation implemented | Confirm domain, canonical URLs, structured data and sitemap |
+| Hosting | Local production configuration validation passed | Verify TiDB, TLS, HTTPS, host secrets, CORS, proxy, uploads, backups and deployed smoke after approval |
 
-The earlier Phase 13I preparation passed 250 tests and 13 additional management groups. Approval C applied 008 to the original, and Approval D added the exact table-level runtime permissions. The runtime now reads the admin tracker. The optional legacy blog feed remains unavailable. Public health and readiness alone cannot validate owner authorization or live management writes.
+## Prior browser and performance evidence
 
-The full offline backup, restoration proof and supervised [live migration](MIGRATION_008_LIVE_EXECUTION_REPORT.md) are complete. Runtime grants were approved and verified under Approval D. Owner authentication requires separate authorization.
+Earlier homepage checks at 320, 360, 390, 430, 768, 1024, 1440 and 1920 px found no horizontal overflow or page errors. See [final QA](screenshots/final-qa/), [owner acceptance](screenshots/owner-acceptance/) and the [performance report](PERFORMANCE_OPTIMIZATION_REPORT.md). The database rehearsal did not repeat the performance benchmark.
 
-## Ready in code
+See the [release gates](RELEASE_BLOCKER_REPORT.md), [owner checklist](OWNER_ACCEPTANCE_CHECKLIST.md) and [deployment configuration](DEPLOYMENT_PREPARATION_REPORT.md).
 
-- Frontend production build and route fallback; backend API health/readiness.
-- Configurable API origin, exact CORS origin, Helmet security headers and production checks for HTTPS and a strong JWT secret.
-- Restricted database runtime account, connection pool, parameterized database queries.
-- Hashed local media, uploaded-file validation and admin role/session controls.
-- Health checks and migration/backup guides.
+The fresh pre-migration dump is at `D:\MariaDB_Backup_2026_12_20\pre-migration010-live-20261220-113411442\gk_traders_paints.sql` (64,068 bytes; SHA-256 `b0f0aca98075d4d989db246a4cb5d35fdc4360464a82a531a272c3178cf4718a`). It covers the 36-table InnoDB application schema only; its restore has not been rehearsed. The backup metadata records table row counts and all grants visible to runtime `gk_app`; a full system account/grant inventory is unavailable to that restricted identity. Temporary credentials and backup directories were ACL restricted to the current operator, SYSTEM and local Administrators. The original pre-owner baseline is preserved as `docs/screenshots/database-rehearsal/live-baseline-pre-owner-acceptance-20261220.json`; the current baseline accounts for sign-in/out session and audit rows.
 
-## Deployment blockers
+## Superseding readiness update — 20 December 2026
 
-- Local XAMPP MariaDB must not be exposed publicly. Select a supported managed/private database architecture with TLS and private network access.
-- No production domain/origin or deployment host was supplied. HTTPS, certificate renewal, reverse proxy routing, trusted proxy configuration, CSP review and production CORS values remain unverified.
-- Local production owner authentication and live admin mutation verification are unverified. The restricted runtime account now has the reviewed table permissions, but no authorized owner session has been used to verify the original management workflows.
-- phpMyAdmin is a local administration tool. Its private key and sessions depend on the current Apache Windows identity. Keep the administration endpoint private. Enforce trusted HTTPS, validate proxy scheme handling and verify external denial before any production use. The local HTTPS browser check accepted the development certificate.
-- Uploads currently use workspace-local `backend/uploads`; production requires durable private storage, backup, access control, malware/content review and a tested restore process.
-- Production secrets, restricted migration identity, key rotation, logging/alerting, rate-limit behavior behind proxy, backup retention and recovery objectives need deployment-specific values.
-- Appointment management is not verified as implemented.
+The latest exact logical backup restore, disposable Migration 010 API workflows, restart persistence and rollback passed. Actual current regressions are 197/197 unit, 149/150 Playwright, and DB integration 17 passed / 11 skipped / 1 failed. ESLint/build passed; dependency audit returned 0 vulnerabilities. Production smoke failed because database readiness is HTTP 503; liveness is HTTP 200. The Playwright miss occurred because a blog empty-state expectation ran while the API was unavailable. The DB failure is the absent `admin_sessions` table in the configured older integration schema; owner cases stayed skipped. A masked read-only inventory launcher is prepared, but port 3306 failed to start with Aria recovery and missing `mysql.plugin` errors. No repair or live DDL/account/grant/record changes were made. **Release readiness: NO-GO.**
 
-## Architecture options
+## Superseding final validation — 20 December 2026
 
-1. **Managed application plus private managed MariaDB/MySQL:** recommended for operational burden and backups; require private connectivity, TLS, migration window, region/data-retention review and cost approval.
-2. **Private VM/container plus managed database:** more control over Node, Apache/reverse proxy and media process; requires patching, monitoring and deployment automation.
-3. **Self-hosted private server and database:** maximum control, highest operational burden; requires tested off-host backups, firewall, TLS, monitoring, failover planning and staffed maintenance.
+- Isolated Migration 010: operator reports successful execution on recovery instance `10099920756668646761`, schema `gk_restore_rehearsal_20261220`. This continuation did not rerun DDL. Independent post-commit privileged verification remains pending a private masked recovery login; do not treat the report as proof of all 126 post-migration record hashes or zero orphans until that verifier completes.
+- Fresh tests: 32/32 isolated TiDB integration, 234/234 unit, 151/151 Playwright. ESLint and production build passed; `npm audit --omit=dev` found 0 vulnerabilities.
+- TiDB-backed local production smoke: API liveness HTTP 200, readiness HTTP 200, target authenticated with certificate-verified TLS, 0 browser page errors.
+- Production remains unmodified. A protected backup comparison verified all 44 file checksums. Restricted runtime access exposed 37 tables: six had record-checksum differences from backup-time data with matching row counts and normalized definitions; seven tables were not visible. This makes the backup stale for exact current-data assertions until a privileged, read-only inventory establishes a current baseline.
+- Release remains **NO-GO** pending the isolated post-migration verifier, production data/grant inventory, authorized production recovery-point gate, separate production Migration 010 approval, owner provisioning approval, reviewed Git release, hosting configuration and deployment approvals.
 
-No services were purchased or provisioned. Do not point a public service at the local XAMPP port.
-
-## Acceptance path
-
-Verify owner login under separate authorization, provision production infrastructure and secrets, configure durable storage and backups, then run regression, smoke, accessibility and recovery checks before requesting public release. See the [deployment checklist](DEPLOYMENT_CHECKLIST.md).
-## Phase 13I Approval B
-
-Approval B created the temporary migration identity with four tested privileges, and Approval C removed it after verified live execution. The offline backup predates that identity and Migration 008. Website and database readiness returned HTTP 200 after migration. Runtime grants, deployment and owner authentication remain separate decisions.
-# Username authentication readiness update — 19 December 2026
-
-Username authentication implementation and Migration 009 rehearsal passed on a disposable MariaDB clone. The original schema was not migrated and original accounts still have no newly assigned usernames. Do not treat the local clone result as production readiness: before a release, separately approve and apply Migration 009, assign confirmed usernames to existing accounts, verify admin and owner authentication, rerun production smoke and regression, and review backups and rollback. Live owner provisioning and deployment remain separate gates. Current regression counts are in [USERNAME_AUTHENTICATION_TEST_REPORT.md](USERNAME_AUTHENTICATION_TEST_REPORT.md).
-
-## Username migration readiness update — 19 December 2026
-
-Original schema 008 remains healthy and read-only runtime authentication passed. Migration 009 is absent; the admin table has no username column and the one observed active admin account has no confirmed username assignment. The source has a pre-009 email compatibility fallback, but the delivered login UI is username-first. Do not claim live admin username login or first-owner provisioning is ready. Keep the current app/schema combination until a new protected current-008 backup, fresh isolated rehearsal and separately approved coordinated migration/assignment/deployment complete.
-
-Fresh unit and Playwright suites passed 123/123 and 120/120. Lint/build/smoke passed; smoke health/readiness were 200 and browser errors zero. Fresh DB integration was not run because the old test clone is retired. Live administration and owner verification remain blockers.
+Evidence: `screenshots/deployment-preparation/tidb-runtime-readonly-preflight-20261220174754422.json` and `screenshots/deployment-preparation/tidb-production-backup-drift-20261220174952736.json`.

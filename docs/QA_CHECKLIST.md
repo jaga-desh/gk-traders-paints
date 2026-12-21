@@ -45,3 +45,11 @@ See [final project report](FINAL_PROJECT_REPORT.md), [final test report](FINAL_T
 - [x] TiDB schema, TLS, restricted table permissions and rollback verified.
 - [x] Twelve isolated TiDB checks passed, including media and authentication.
 - [ ] Complete Render and Vercel sign-in. Check public URLs, CORS, HTTPS, assets, refreshes and dashboard access.
+
+## Latest Phase 2B verification correction — 20 December 2026
+
+- [x] Exact pinned 64,068-byte logical backup restored on disposable port 43324; 36 table row counts and definitions/indexes/foreign keys/CHECK clauses matched.
+- [x] Migration 010 API workflows and persistence after restart passed on the disposable schema; exact dump rollback restored all 36 tables and removed the marker.
+- [ ] Current unit, browser and database suite result is 197/197, 149/150, and 17 passed/11 skipped/1 failed respectively. The older all-green baseline is historical.
+- [ ] Production smoke/readiness is blocked: liveness 200, readiness 503. Original MariaDB startup log reports Aria recovery and `mysql.plugin` failures.
+- [ ] Full privileged live account/grant inventory and all owner integration tests remain pending. No repair, live DDL or account/grant changes were performed.

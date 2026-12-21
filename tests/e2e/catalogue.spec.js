@@ -41,7 +41,8 @@ async function installCatalogueApi(page, { records = products, failProducts = fa
   await page.route('**/api/categories', route => route.fulfill(response(categoriesWithCounts)))
   await page.route('**/api/categories/**', route => {
     const slug = new URL(route.request().url()).pathname.split('/').pop()
-    const item = categoriesWithCounts.find(category => category.slug === slug)
+    const legacySlug = slug === 'putty-primers' ? 'putty' : slug === 'brushes-tools' ? 'brushes-and-tools' : slug
+    const item = categoriesWithCounts.find(category => category.slug === slug) || categoriesWithCounts.find(category => category.slug === legacySlug)
     return route.fulfill(item ? response(item) : response({ code: 'CATEGORY_NOT_FOUND' }, 404))
   })
   await page.route('**/api/products**', route => {

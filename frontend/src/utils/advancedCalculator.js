@@ -1,5 +1,6 @@
 export const METRES_TO_FEET = 3.280839895
 export const DEFAULT_PACKS = [0.5, 1, 2, 4, 5, 10, 20]
+export const ADDITIONAL_MATERIALS = Object.freeze({wallPutty:{label:'Wall putty',unit:'kg'},waterproofing:{label:'Waterproofing coating',unit:'L'},woodCoating:{label:'Wood coating',unit:'L'},metalCoating:{label:'Metal coating',unit:'L'}})
 const validNumber = (value, min = 0, max = 1000000) => {
   const number = Number(value)
   return Number.isFinite(number) && number >= min && number <= max ? number : null
@@ -12,6 +13,37 @@ export function convertMeasurement(value, from, to, area = false) {
   if (from === to) return Number(value)
   const factor = area ? METRES_TO_FEET ** 2 : METRES_TO_FEET
   return from === 'm' ? Number(value) * factor : Number(value) / factor
+}
+
+export function parseProductCoverage(value, targetUnit = 'm') {
+  if (typeof value !== 'string') return null
+  const match = value.trim().match(/^(\d+(?:\.\d+)?)\s*(m²|m2|sqm|sq\.?\s*m|ft²|ft2|sqft|sq\.?\s*ft)\s*(?:\/|per)\s*(?:l|litre|liter)$/i)
+  if (!match) return null
+  const coverage = Number(match[1])
+  const sourceUnit = /^(?:ft|sqft)/i.test(match[2].replace(/\s/g,'')) || /ft/i.test(match[2]) ? 'ft' : 'm'
+  return Number.isFinite(coverage) && coverage > 0 ? convertMeasurement(coverage, sourceUnit, targetUnit, true) : null
+}
+
+export function parseProductPackSize(value) {
+  if (typeof value !== 'string') return null
+  const match=value.trim().match(/^(\d+(?:\.\d+)?)\s*(ml|l|litre|liter|litres|liters)$/i)
+  if (!match) return null
+  const amount=Number(match[1]),litres=/^ml$/i.test(match[2])?amount/1000:amount
+  return Number.isFinite(litres)&&litres>0&&litres<=10000?litres:null
+}
+
+export function makeMaterialLine(type='wallPutty') {
+  if (!ADDITIONAL_MATERIALS[type]) type='wallPutty'
+  return {id:id(),type,productId:'',coverage:'',coats:1,waste:'',price:''}
+}
+
+export function calculateAdditionalMaterial(line, area) {
+  const definition=ADDITIONAL_MATERIALS[line?.type]
+  const surface=validNumber(area,0.001),coverage=validNumber(line?.coverage,0.001,100000),coats=validNumber(line?.coats,1,20),waste=validNumber(line?.waste??'',0,100)
+  const quantity=definition&&surface&&coverage&&coats&&waste!==null?surface*coats/coverage*(1+waste/100):null
+  const price=validNumber(line?.price,0,1e9)
+  const cost=quantity!==null&&String(line?.price??'').trim()&&price!==null?quantity*price:null
+  return {type:line?.type,label:definition?.label||'Material',unit:definition?.unit||'unit',quantity,cost,coverageValid:coverage!==null}
 }
 
 export function validateDeductions(deductions = [], grossArea = Infinity) {
@@ -89,11 +121,18 @@ function finish(result) {
   }) ? packaging.combination.reduce((sum, pack) => sum + Number(s.packPrices.find(item => Number(item.size) === pack.size).price) * pack.count, 0) : null
   const paintCost = paintLitres !== null && paintPrice !== null && String(s.price ?? '').trim() !== '' ? paintLitres * paintPrice : null
   const primerCost = primerLitres !== null && primerPrice !== null && String(s.primerPrice ?? '').trim() !== '' ? primerLitres * primerPrice : null
-  const labourCost = String(s.labour ?? '').trim() ? labour : null
+  const labourRate = validNumber(s.labourRate, 0, 1e9)
+  const labourAreaM2 = s.unit === 'ft' ? result.netArea / METRES_TO_FEET ** 2 : result.netArea
+  const labourCost = String(s.labourRate ?? '').trim() && labourRate !== null ? labourAreaM2 * labourRate : String(s.labour ?? '').trim() ? labour : null
   const additionalCost = String(s.additional ?? '').trim() ? additional : null
-  const costs = [packageCost !== null ? packageCost : paintCost, primerCost, labourCost, additionalCost].filter(value => value !== null)
+  const materials=(s.materialLines||[]).map(line=>calculateAdditionalMaterial(line,result.netArea))
+  const materialCost=materials.reduce((sum,line)=>sum+(line.cost??0),0)
+  const hasMaterialCost=materials.some(line=>line.cost!==null)
+  const costs = [packageCost !== null ? packageCost : paintCost, primerCost, labourCost, additionalCost,hasMaterialCost?materialCost:null].filter(value => value !== null)
+  const taxRate = validNumber(s.taxRate, 0, 100)
+  const taxCost = String(s.taxRate ?? '').trim() && taxRate !== null && costs.length ? costs.reduce((a,b)=>a+b,0) * taxRate / 100 : null
   return { ...result, coats: coats || 0, waste: waste ?? 0, paintLitres, primerLitres, primerEnabled: Boolean(s.primerEnabled), packaging, paintCost, primerCost, packageCost, labourCost,
-    additionalCost, totalCost: costs.length ? costs.reduce((a,b)=>a+b,0) : null,
+    additionalCost,materials,materialCost:hasMaterialCost?materialCost:null,taxRate:taxRate ?? null, taxCost, totalCost: costs.length ? costs.reduce((a,b)=>a+b,0)+(taxCost??0) : null,
     coverageValid: coverage !== null, primerCoverageValid: !s.primerEnabled || primerCoverage !== null,
     unit: s.unit === 'ft' ? 'ft²' : 'm²' }
 }
@@ -145,5 +184,8 @@ export function downloadText(filename, content, type) {
   setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 export function estimateSummary(name, result, state) {
-  return `${name}\nArea: ${result.netArea.toFixed(2)} ${result.unit}\nPaint: ${result.paintLitres?.toFixed(2) ?? 'Enter coverage'} L\nPrimer: ${state.primerEnabled ? result.primerLitres?.toFixed(2) ?? 'Enter primer coverage' : 'Not included'}${result.totalCost === null ? '' : `\nEstimated total: ₹${result.totalCost.toFixed(2)}`}\nColour: ${state.colour?.name || 'Not selected'} ${state.colour?.hex || ''}`
+  const money=value=>`₹${value.toFixed(2)}`
+  const materials=(result.materials||[]).map(item=>`${item.label}: ${item.quantity?.toFixed(2)??'coverage required'} ${item.unit}${item.cost===null?'':' ('+money(item.cost)+')'}`).join('; ')||'None'
+  const packs=result.packaging?.combination.map(item=>`${item.count} × ${item.size} L`).join(', ')||'Not available'
+  return `${name}\nSurface: ${state.surfaceType||'Not specified'}\nArea: ${result.netArea.toFixed(2)} ${result.unit} net (${result.grossArea.toFixed(2)} gross, ${result.deductionArea.toFixed(2)} deducted)\nPaint: ${result.paintLitres?.toFixed(2) ?? 'Enter coverage'} L; ${state.coats} coats at ${state.coverage||'unknown'} ${result.unit}/L, wastage ${state.waste}%\nPrimer: ${state.primerEnabled ? result.primerLitres?.toFixed(2) ?? 'Enter primer coverage' : 'Not included'}\nAdditional materials: ${materials}\nProduct: ${state.product?.name ? `${state.product.name} (${state.product.brand||'Brand not listed'})` : 'Not selected'}\nPacks: ${packs}${result.totalCost === null ? '\nEstimated total: unavailable' : `\nEstimated total: ${money(result.totalCost)}`}\nColour: ${state.colour?.name || 'Not selected'} ${state.colour?.hex || ''}\nPlanning estimate only. Confirm current product coverage, pack sizes, prices and availability with the store.`
 }

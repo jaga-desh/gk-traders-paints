@@ -1,5 +1,7 @@
 import { z } from 'zod'
 import { ApiError, success } from '../utils/http.js'
+import { publicCatalogue } from '../services/digital-catalogue.js'
+import { catalogueProductQuery } from '../../../shared/digitalCatalogue.js'
 
 const multi = schema => z.preprocess(value => value === undefined ? [] : Array.isArray(value) ? value : [value],
   z.array(schema).max(8))
@@ -29,12 +31,18 @@ const slugSchema = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(200)
 
 export async function products(req, res) {
   const query = querySchema.parse(req.query)
-  success(res, await req.app.locals.store.products({
+  let options = {
     q: query.q, categories: query.category, brands: query.brand, finishes: query.finish,
     surfaces: query.surface, applications: query.application, sizes: query.size,
     minPrice: query.minPrice, maxPrice: query.maxPrice, sort: query.sort,
     page: query.page, pageSize: query.pageSize, ids: query.ids
-  }))
+  }
+  if (req.path === '/catalogue/products') {
+    options = catalogueProductQuery(await publicCatalogue(),options)
+    if (!options) return success(res,{items:[],total:0,page:query.page,pageSize:query.pageSize,facets:{price:{available:false}}})
+    if (req.query.sort) options.catalogueOrder=[]
+  }
+  success(res, await req.app.locals.store.products(options))
 }
 
 export async function product(req, res) {

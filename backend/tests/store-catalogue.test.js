@@ -12,6 +12,28 @@ describe('catalogue query safety', () => {
     execute.mockResolvedValue([[], []])
   })
 
+  it('never queries banner data without a checksum-matched Migration 010', async () => {
+    await expect(store.homebanners()).rejects.toMatchObject({ code:'FEATURE_SCHEMA_UNAVAILABLE' })
+    expect(execute).toHaveBeenCalledTimes(1)
+    const [query, parameters] = execute.mock.calls[0]
+    expect(query.sql).toContain('FROM schema_migrations WHERE version_name=? AND checksum=?')
+    expect(parameters).toEqual(['010_booking_loyalty_banners.sql', '1f1de7816a3876e7edeb50dcd9f3ebfec009aeddc5ac4835a2adb4ceac8ed09e'])
+  })
+
+  it('reads scheduled public WebP banners after the feature schema is verified', async () => {
+    execute.mockResolvedValueOnce([[{version_name:'010_booking_loyalty_banners.sql'}], []])
+      .mockResolvedValueOnce([[{id:3,heading:'Test banner',filename:'fixture'}], []])
+    await expect(store.homebanners()).resolves.toEqual([{
+      id:'3',heading:'Test banner',description:'',ctaLabel:'',ctaPath:'',
+      image:'/api/media/fixture.webp',imageAlt:'Test banner'
+    }])
+    const [{sql}] = execute.mock.calls[1]
+    for (const condition of ["m.media_type='homepage-banner'", "m.mime_type='image/webp'", 'b.is_enabled=1',
+      'b.starts_at<=UTC_TIMESTAMP(3)', 'b.ends_at>=UTC_TIMESTAMP(3)', 'ORDER BY b.sort_order,b.id LIMIT 6']) {
+      expect(sql).toContain(condition)
+    }
+  })
+
   it('binds search and selected filters instead of interpolating them into SQL', async () => {
     const attackText = "primer%' OR 1=1 --"
     await store.products({

@@ -3,12 +3,16 @@ import { Link } from 'react-router-dom'
 import { useCatalogue } from '../../context/Catalogue'
 import { CategoryArt } from '../ui'
 import { productEnquiryUrl, formatRupees } from '../../utils/productCatalogue'
+import { useBusiness } from '../../context/Business'
+import { makeProductMessage,whatsappUrl } from '../../utils/businessContact'
 
 export default function ProductCard({ product }) {
   const { favourites, compareIds, toggleFavourite, toggleCompare } = useCatalogue()
   const saved = favourites.includes(product.id)
   const compared = compareIds.includes(product.id)
   const full = compareIds.length >= 3 && !compared
+  const { business } = useBusiness()
+  const whatsapp = business.whatsappEnabled!==false ? whatsappUrl(business.whatsapp,makeProductMessage(product,{},business.whatsappProductMessage)) : ''
   return <article className="catalogue-product-card" data-product-id={product.id}>
     <Link className="catalogue-product-image" to={'/products/' + product.slug} aria-label={'View ' + product.name}>
       {product.image ? <img src={product.image} alt={product.imageAlt || product.name} loading="lazy" /> :
@@ -27,6 +31,7 @@ export default function ProductCard({ product }) {
       <div className="catalogue-product-actions">
         <Link className="pill outlined" to={'/products/' + product.slug}>View Details <ArrowUpRight size={16} /></Link>
         <Link className="pill primary" to={productEnquiryUrl(product)}>Enquire Now</Link>
+        {whatsapp&&<a className="pill outlined" href={whatsapp} target="_blank" rel="noopener noreferrer" aria-label={`WhatsApp about ${product.name}`}>WhatsApp</a>}
       </div>
       <div className="catalogue-product-tools">
         <button type="button" aria-pressed={saved} onClick={() => toggleFavourite(product.id)}>

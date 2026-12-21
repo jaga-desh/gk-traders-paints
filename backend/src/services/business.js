@@ -1,7 +1,12 @@
+import { defaultWhatsAppEnabled, defaultWhatsAppGeneralMessage, defaultWhatsAppNumber, defaultWhatsAppProductMessage } from '../../../shared/whatsapp.js'
+
 const publicFields = {
   name: 'BUSINESS_NAME', tagline: 'BUSINESS_TAGLINE', brandStatement: 'BUSINESS_BRAND_STATEMENT',
   phone: 'BUSINESS_PHONE', secondaryPhone: 'BUSINESS_SECONDARY_PHONE',
-  whatsapp: 'BUSINESS_WHATSAPP', email: 'BUSINESS_EMAIL', hours: 'BUSINESS_HOURS',
+  whatsapp: 'BUSINESS_WHATSAPP', whatsappEnabled: 'BUSINESS_WHATSAPP_ENABLED',
+  whatsappGeneralMessage: 'BUSINESS_WHATSAPP_GENERAL_MESSAGE',
+  whatsappProductMessage: 'BUSINESS_WHATSAPP_PRODUCT_MESSAGE',
+  email: 'BUSINESS_EMAIL', hours: 'BUSINESS_HOURS',
   openingHours: 'BUSINESS_OPENING_HOURS_JSON', timezone: 'BUSINESS_TIMEZONE',
   specialHours: 'BUSINESS_SPECIAL_HOURS_JSON',
   location: 'BUSINESS_LOCATION', addressLine: 'BUSINESS_ADDRESS_LINE', locality: 'BUSINESS_LOCALITY',
@@ -10,7 +15,9 @@ const publicFields = {
   mapsUrl: 'GOOGLE_MAPS_PLACE_URL', mapsEmbedUrl: 'GOOGLE_MAPS_EMBED_URL',
   latitude: 'BUSINESS_LATITUDE', longitude: 'BUSINESS_LONGITUDE',
   instagram: 'BUSINESS_INSTAGRAM', facebook: 'BUSINESS_FACEBOOK', youtube: 'BUSINESS_YOUTUBE',
-  siteUrl: 'PUBLIC_SITE_URL'
+  siteUrl: 'PUBLIC_SITE_URL',
+  calculatorWastagePercent: 'CALCULATOR_WASTAGE_PERCENT', calculatorLabourRate: 'CALCULATOR_LABOUR_RATE',
+  calculatorTaxPercent: 'CALCULATOR_TAX_PERCENT', calculatorDisclaimer: 'CALCULATOR_ESTIMATE_DISCLAIMER'
 }
 export const publicKeys = Object.keys(publicFields)
 
@@ -67,6 +74,22 @@ export function normalizeSpecialHours(raw) {
 }
 
 function validate(key, raw) {
+  if (key === 'calculatorDisclaimer') return typeof raw === 'string' && raw.trim().length > 0 && raw.length <= 1200 ? raw.trim() : undefined
+  if (['calculatorWastagePercent','calculatorLabourRate','calculatorTaxPercent'].includes(key)) {
+    const value = String(raw).trim()
+    if (!/^\d{1,9}(?:\.\d{1,3})?$/.test(value)) return
+    const number = Number(value)
+    if (!Number.isFinite(number) || number < 0 || (key !== 'calculatorLabourRate' && number > 100)) return
+    return value
+  }
+  if (key === 'whatsappEnabled') {
+    if (raw === true || raw === 1 || raw === 'true' || raw === '1') return true
+    if (raw === false || raw === 0 || raw === 'false' || raw === '0') return false
+    return
+  }
+  if (key === 'whatsappGeneralMessage' || key === 'whatsappProductMessage') {
+    return typeof raw === 'string' && raw.trim().length > 0 && raw.length <= 500 ? raw.trim() : undefined
+  }
   if (key === 'openingHours') return normalizeHours(raw)
   if (key === 'specialHours') return normalizeSpecialHours(raw)
   if (typeof raw !== 'string') return
@@ -105,6 +128,7 @@ export function validateBusinessSettings(input) {
   if (Object.keys(input).some(key=>!allowed.has(key))) return
   const result={}
   for (const [key,value] of Object.entries(input)) {
+    if (key === 'whatsapp' && (value === null || value === '')) return
     if (value===null || value==='') { result[key]=null; continue }
     const normalized=validate(key,value)
     if (normalized===undefined) return
@@ -124,6 +148,12 @@ export function publicBusiness(settings = {}, variables = process.env) {
     const value = validate(key, settings[key]) ?? validate(key, variables[envKey])
     if (value !== undefined) data[key] = value
   }
+  data.whatsapp = validate('whatsapp', settings.whatsapp) || normalizePhone(variables.BUSINESS_WHATSAPP) || defaultWhatsAppNumber
+  data.whatsappEnabled = validate('whatsappEnabled', settings.whatsappEnabled) ?? (variables.BUSINESS_WHATSAPP_ENABLED === undefined ? defaultWhatsAppEnabled : variables.BUSINESS_WHATSAPP_ENABLED !== 'false')
+  data.whatsappGeneralMessage = validate('whatsappGeneralMessage', settings.whatsappGeneralMessage) ||
+    variables.BUSINESS_WHATSAPP_GENERAL_MESSAGE || defaultWhatsAppGeneralMessage
+  data.whatsappProductMessage = validate('whatsappProductMessage', settings.whatsappProductMessage) ||
+    variables.BUSINESS_WHATSAPP_PRODUCT_MESSAGE || defaultWhatsAppProductMessage
   if ((data.latitude === undefined) !== (data.longitude === undefined)) {
     delete data.latitude
     delete data.longitude

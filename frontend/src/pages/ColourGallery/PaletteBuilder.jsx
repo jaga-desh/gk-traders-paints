@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useBusiness } from '../../context/Business'
+import { whatsappUrl } from '../../utils/businessContact'
 import { contrastText, disclaimer, exportData, moveColour, newPalette, normalizeColour, normalizePalettes, paletteCollections, paletteCsv, paletteKey, readStorage, replaceUnlocked, writeStorage } from '../../utils/paletteStudio'
 
 function download(blob,filename) {
@@ -22,7 +24,10 @@ function png(palette) {
   return new Promise((resolve,reject)=>canvas.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG generation failed')),'image/png'))
 }
 export default function PaletteBuilder({palette,setPalette,selected,harmony,notice}) {
+  const { business = {} } = useBusiness() || {}
   const [saved,setSaved]=useState(()=>normalizePalettes(readStorage(paletteKey)))
+  const shareMessage=`Hello G.K. Traders Paints! I would like to enquire about this colour palette: ${palette.name || 'Custom palette'} — ${palette.colours.map(c=>`${c.name || 'Colour'} ${c.hex}`).join(', ')}. Please help me find suitable paint products.`
+  const shareUrl=business.whatsappEnabled !== false ? whatsappUrl(business.whatsapp,shareMessage) : ''
   const update=(changes)=>setPalette(p=>({...p,...changes,updatedAt:new Date().toISOString()}))
   const change=(index,changes)=>setPalette(p=>({...p,updatedAt:new Date().toISOString(),colours:p.colours.map((c,i)=>i===index?{...c,...changes}:c)}))
   const persist=(next)=>{if(!writeStorage(paletteKey,next)){notice('Could not save palettes in this browser.');return false}setSaved(next);return true}
@@ -35,7 +40,7 @@ export default function PaletteBuilder({palette,setPalette,selected,harmony,noti
     <section id="palette-builder" className="wrap palette-builder"><p className="eyebrow">MAKE IT YOUR OWN</p><h2>Palette builder ({palette.colours.length}/6)</h2><label>Palette name<input maxLength={80} value={palette.name} onChange={e=>update({name:e.target.value})}/></label><div className="colour-actions"><button onClick={()=>setPalette(newPalette())}>New palette</button><button onClick={addSelected} disabled={palette.colours.length>=6}>Add selected colour</button><button onClick={()=>update({colours:replaceUnlocked(palette.colours,selected.hex,harmony)})}>Generate harmony colours</button><button onClick={()=>update({colours:[]})}>Reset palette</button><button onClick={()=>save()}>Save palette</button><button onClick={()=>setPalette(newPalette(palette.name+' copy',palette.colours))}>Duplicate palette</button></div>
     <div className="palette-edit-grid">{palette.colours.map((c,i)=><article className="colour-card" key={i}><div className="palette-edit-swatch" style={{background:c.hex,color:contrastText(c.hex)}}>{c.hex}</div><label>Colour {i+1} name<input maxLength={120} value={c.name} disabled={c.locked} onChange={e=>change(i,{name:e.target.value})}/></label><label>Edit colour {i+1}<input type="color" value={c.hex} disabled={c.locked} onChange={e=>change(i,{hex:e.target.value.toUpperCase()})}/></label><div className="colour-actions"><button aria-pressed={c.locked} onClick={()=>change(i,{locked:!c.locked})}>{c.locked?'Unlock':'Lock'} colour {i+1}</button><button aria-label={`Move colour ${i+1} left`} disabled={!i} onClick={()=>update({colours:moveColour(palette.colours,i,i-1)})}>←</button><button aria-label={`Move colour ${i+1} right`} disabled={i===palette.colours.length-1} onClick={()=>update({colours:moveColour(palette.colours,i,i+1)})}>→</button><button onClick={()=>update({colours:palette.colours.filter((_,j)=>j!==i)})}>Remove colour {i+1}</button></div></article>)}</div>
     {!palette.colours.length&&<p>Add a shade from the library, studio or a collection to begin.</p>}
-    <div className="colour-actions">{['PNG','JSON','CSV'].map(kind=><button key={kind} disabled={!palette.colours.length} onClick={()=>exportFile(kind.toLowerCase())}>Export {kind}</button>)}<button disabled={!palette.colours.length} onClick={()=>copy(palette.colours)}>Copy all HEX values</button></div>
+    <div className="colour-actions">{['PNG','JSON','CSV'].map(kind=><button key={kind} disabled={!palette.colours.length} onClick={()=>exportFile(kind.toLowerCase())}>Export {kind}</button>)}<button disabled={!palette.colours.length} onClick={()=>copy(palette.colours)}>Copy all HEX values</button>{shareUrl&&<a className="button" href={shareUrl} target="_blank" rel="noopener noreferrer" aria-label="Share palette through WhatsApp">Share palette on WhatsApp</a>}</div>
     <h3>Saved palettes</h3>{!saved.length&&<p>No saved palettes yet.</p>}<div className="palette-collection-grid">{saved.map(p=><article className="colour-card" key={p.id}><h4>{p.name}</h4><div className="palette-strip">{p.colours.map((c,i)=><span key={i} style={{background:c.hex}} title={c.hex}/>)}</div><div className="colour-actions"><button onClick={()=>{setPalette({...p,colours:p.colours.map(c=>({...c}))});notice('Saved palette opened.')}}>Open {p.name}</button><button onClick={()=>{if(persist(saved.filter(s=>s.id!==p.id)))notice('Saved palette deleted.')}}>Delete {p.name}</button></div></article>)}</div>
     </section>
   </>

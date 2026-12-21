@@ -134,7 +134,7 @@ All routes require a valid server session, an active user and the matching actio
 - `POST /api/uploads`: media:write; one JPEG/PNG/WebP under 5 MB, decoded/re-encoded and recorded in media_assets with audit.
 - `GET /api/admin/media/{id}/preview`: media:write; private image preview.
 
-Conflict responses require reloading/reviewing the latest record. Failed persistence must not display a success notification. 
+Conflict responses require reloading/reviewing the latest record. Failed persistence must not display a success notification.
 
 Published guides use GET /api/blog and GET /api/blog/:slug. Authenticated guide management uses /api/admin/blog. The protected POST /api/admin/documents endpoint attaches a draft PDF up to 15 MiB. POST /api/admin/documents/:id/update requires the current version and validated publication fields. GET /api/documents/:filename serves only published documents attached to a public product with active category and brand. The TiDB implementation verifies integrity before serving media or documents.
 

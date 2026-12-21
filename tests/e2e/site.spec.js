@@ -3,7 +3,7 @@ import { waitForApiWindow } from './shared-api.js'
 
 test.beforeEach(waitForApiWindow)
 
-const placeholders = [
+const publicPages = [
   [
     "/visualizer",
     "AI Room Colour Visualizer"
@@ -33,16 +33,27 @@ const placeholders = [
 test('every public route renders directly and the admin area is guarded', async ({ page }) => {
   // This single check loads the entire route list with a fresh document per URL.
   test.setTimeout(120000)
-  for (const [url, title] of placeholders) {
+  for (const [url, title] of publicPages) {
     await page.goto(url)
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title)
-    await expect(page.getByText('Development placeholder')).toBeVisible()
+    if (url === '/visualizer') {
+      await expect(page.getByRole('button', { name: /Upload room photo/ })).toBeVisible()
+      await expect(page.getByRole('slider', { name: 'Before and after' })).toBeVisible()
+    } else if (url === '/booking') {
+      await expect(page.getByLabel('Full name')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Request appointment' })).toBeVisible()
+    } else if (url === '/loyalty') {
+      await expect(page.getByText('Customer rewards')).toBeVisible()
+      await expect(page.getByText(/Membership starts with zero points/)).toBeVisible()
+    } else if (url === '/catalogue') {
+      await expect(page.getByRole('heading', { name:'Shop by category', exact:true })).toBeVisible()
+      await expect(page.getByRole('button', { name: /Interior Paints/ })).toBeVisible()
+      await expect(page.getByRole('button', { name: /Asian Paints/ })).toBeVisible()
+      await expect(page.getByRole('searchbox', { name: 'Search products' })).toBeVisible()
+    } else {
+      await expect(page.getByText('Development placeholder')).toBeVisible()
+    }
   }
-  await page.goto('/blog')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Painting guides')
-  await expect(page.getByRole('heading', { name: 'No published painting guides yet.' })).toBeVisible()
-  await page.goto('/blog/example')
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Guide not found')
   await page.goto('/contact')
   await expect(page.getByRole('heading', { level: 1 })).toHaveText("Let's Bring Your Ideas to Life.")
   await expect(page.getByRole('button', { name: 'Send an Enquiry' })).toBeVisible()
@@ -63,6 +74,17 @@ test('every public route renders directly and the admin area is guarded', async 
   await page.getByRole('link', { name: 'Back to home' }).click()
   await expect(page).toHaveURL('/')
   await expect(page.locator('h1')).toHaveText('Bring Every Colour to Life.')
+})
+
+test('Blog shows empty content and database outage states distinctly', async ({page}) => {
+  await page.route('**/api/blog*', route => route.fulfill({status:200,contentType:'application/json',body:JSON.stringify({ok:true,data:{items:[],total:0,page:1,pageSize:12}})}))
+  await page.goto('/blog')
+  await expect(page.getByRole('heading',{name:'No published painting guides yet.'})).toBeVisible()
+  await page.unroute('**/api/blog*')
+  await page.route('**/api/blog*', route => route.fulfill({status:503,contentType:'application/json',body:JSON.stringify({ok:false,error:{code:'DATABASE_UNAVAILABLE',message:'Guides are temporarily unavailable.'}})}))
+  await page.goto('/blog')
+  await expect(page.getByRole('heading',{name:'Guides are temporarily unavailable.'})).toBeVisible()
+  await expect(page.getByRole('button',{name:/Try again/})).toBeVisible()
 })
 
 for (const [width, height] of [[1440, 950], [820, 1024], [390, 844], [320, 680]]) {

@@ -41,6 +41,10 @@ export async function createFirstOwner(db, input) {
     if (Number(locks[0]?.acquired) !== 1) throw new ApiError(409, 'OWNER_PROVISIONING_BUSY', 'Another first-owner provisioning attempt is in progress.')
     lockAcquired = true
     await connection.beginTransaction()
+    // A real owner-role row lock also serializes this check on TiDB, where
+    // advisory GET_LOCK calls do not reliably exclude concurrent sessions.
+    const [[ownerRole]] = await connection.execute("SELECT id FROM roles WHERE code='owner' FOR UPDATE")
+    if (!ownerRole) throw new ApiError(500, 'OWNER_ROLE_UNAVAILABLE', 'The supported owner role is unavailable.')
     const [existing] = await connection.execute(`SELECT u.id,r.code AS role FROM users u
       JOIN roles r ON r.id=u.role_id WHERE r.code IN ('owner','super_admin') FOR UPDATE`)
     if (existing.length) throw new ApiError(409, 'OWNER_ALREADY_EXISTS', 'An owner or super administrator account already exists.')

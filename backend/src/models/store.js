@@ -5,6 +5,8 @@ import { publicKeys } from '../services/business.js'
 import { colourStore } from './colour-store.js'
 import { offerStore } from './offer-store.js'
 import { createStoredEnquiry } from './enquiry-store.js'
+import { requireFeatureSchema } from './admin-store.js'
+import { tidb } from '../config/env.js'
 
 const publicProducts = `FROM products p
   JOIN brands b ON b.id = p.brand_id AND b.status = 'active'
@@ -60,6 +62,7 @@ function productWhere(query) {
   if (query.minPrice !== undefined) { sql += ' AND p.price_inr >= ?'; params.push(query.minPrice) }
   if (query.maxPrice !== undefined) { sql += ' AND p.price_inr <= ?'; params.push(query.maxPrice) }
   if (query.ids?.length) sql += inClause('id', query.ids, params, 'p.id')
+  if (query.excludedIds?.length) { sql += ` AND p.id NOT IN (${query.excludedIds.map(() => '?').join(',')})`; params.push(...query.excludedIds) }
   return { sql, params }
 }
 
@@ -117,23 +120,48 @@ async function rows(sql, params = []) {
   }
 }
 
+async function packagingByProduct(items) {
+  const sizes = new Map()
+  if (!items.length) return sizes
+  const packs = await rows(`SELECT product_id,size_label FROM product_packaging_sizes
+    WHERE product_id IN (${items.map(() => '?').join(',')}) ORDER BY sort_order,size_label`,items.map(item=>String(item.id)))
+  for (const pack of packs) {
+    const id = String(pack.product_id)
+    if (!sizes.has(id)) sizes.set(id,[])
+    sizes.get(id).push(pack.size_label)
+  }
+  return sizes
+}
+
 export const store = {
   ...colourStore(rows),
   ...offerStore(rows),
   createEnquiry: createStoredEnquiry,
   async homeproducts() {
-    const items = await rows(`SELECT p.slug,p.name,p.specifications,b.name AS brand,c.name AS category,
+    const items = await rows(`SELECT p.id,p.slug,p.name,p.specifications,b.name AS brand,c.name AS category,
       (SELECT image_path FROM product_images WHERE product_id=p.id ORDER BY sort_order,id LIMIT 1) AS image_path
       FROM products p JOIN brands b ON p.brand_id=b.id JOIN categories c ON p.category_id=c.id
       WHERE p.status='published' AND b.status='active' AND c.status='active'
       ORDER BY p.updated_at DESC,p.id DESC LIMIT 4`)
-    return items.map(({ specifications, ...item }) => {
-      let spec
-      try { spec = typeof specifications === 'string' ? JSON.parse(specifications) : specifications } catch { spec = null }
-      return { ...item, sizes: Array.isArray(spec?.sizes) ? spec.sizes.filter(value => typeof value === 'string') : [] }
+    const packs = await packagingByProduct(items)
+    return items.map(({ id,specifications, ...item }) => {
+      const spec = parseJson(specifications)
+      return { ...item, sizes: packs.get(String(id)) || (Array.isArray(spec?.sizes) ? spec.sizes.filter(value => typeof value === 'string') : []) }
     })
   },
   homeblog: () => rows("SELECT slug,title,published_at FROM blog_posts WHERE is_published=1 AND published_at IS NOT NULL AND published_at<=UTC_TIMESTAMP() ORDER BY published_at DESC,id DESC LIMIT 3"),
+  async homebanners() {
+    // The optional banner table is only defined by the verified 010 migration.
+    await requireFeatureSchema()
+    const bannerAssetType=tidb?"m.media_purpose='homepage-banner'":"m.media_type='homepage-banner'"
+    const items=await rows(`SELECT b.id,b.heading,b.description,b.cta_label,b.cta_path,b.sort_order,m.filename,m.alt_text
+      FROM homepage_banners b JOIN media_assets m ON m.id=b.media_asset_id AND ${bannerAssetType} AND m.mime_type='image/webp'
+      WHERE b.is_enabled=1 AND (b.starts_at IS NULL OR b.starts_at<=UTC_TIMESTAMP(3))
+        AND (b.ends_at IS NULL OR b.ends_at>=UTC_TIMESTAMP(3))
+      ORDER BY b.sort_order,b.id LIMIT 6`)
+    return items.map(item=>({id:String(item.id),heading:item.heading,description:item.description||'',ctaLabel:item.cta_label||'',
+      ctaPath:item.cta_path||'',image:'/api/media/'+item.filename+'.webp',imageAlt:item.alt_text||item.heading}))
+  },
   blogs: () => rows("SELECT slug,title,excerpt,cover_image,published_at FROM blog_posts WHERE is_published=1 AND published_at IS NOT NULL AND published_at<=UTC_TIMESTAMP() ORDER BY published_at DESC,id DESC LIMIT 100"),
   async blog(slug) {
     const [article] = await rows("SELECT slug,title,excerpt,body,cover_image,seo_title,seo_description,published_at FROM blog_posts WHERE is_published=1 AND published_at IS NOT NULL AND published_at<=UTC_TIMESTAMP() AND slug=? LIMIT 1", [slug])
@@ -190,8 +218,11 @@ export const store = {
   async products(query) {
     const { sql, params } = productWhere(query)
     const offset = (query.page - 1) * query.pageSize
+    const preferred = query.catalogueOrder?.length && query.sort === 'name-asc' ? query.catalogueOrder : []
+    const field = `FIELD(p.id,${preferred.map(() => '?').join(',')})`
+    const order = preferred.length ? `${field}=0,${field},` : ''
     const [items, countRows, priceRows, finishes, surfaces, applications, sizes] = await Promise.all([
-      rows(`SELECT ${productFields} ${sql} ORDER BY ${sortSql[query.sort] || sortSql['name-asc']} LIMIT ? OFFSET ?`, [...params, query.pageSize, offset]),
+      rows(`SELECT ${productFields} ${sql} ORDER BY ${order}${sortSql[query.sort] || sortSql['name-asc']} LIMIT ? OFFSET ?`, [...params,...preferred,...preferred,query.pageSize,offset]),
       rows(`SELECT COUNT(*) AS total ${sql}`, params),
       rows(`SELECT COUNT(p.price_inr) AS count, MIN(p.price_inr) AS min_price, MAX(p.price_inr) AS max_price ${publicProducts}`),
       rows(`SELECT DISTINCT COALESCE(p.finish, JSON_UNQUOTE(JSON_EXTRACT(p.specifications,'$.finish'))) AS value ${publicProducts}
@@ -207,17 +238,7 @@ export const store = {
         JOIN brands b ON b.id=p.brand_id AND b.status='active' JOIN categories c ON c.id=p.category_id AND c.status='active'
         WHERE p.status='published' ORDER BY value`)
     ])
-    const productIds = items.map(item => String(item.id))
-    let sizeRows = []
-    if (productIds.length) {
-      sizeRows = await rows(`SELECT product_id, size_label FROM product_packaging_sizes
-        WHERE product_id IN (${productIds.map(() => '?').join(',')}) ORDER BY sort_order, size_label`, productIds)
-    }
-    const sizesByProduct = new Map()
-    for (const item of sizeRows) {
-      const id = String(item.product_id)
-      sizesByProduct.set(id, [...(sizesByProduct.get(id) || []), item.size_label])
-    }
+    const sizesByProduct = await packagingByProduct(items)
     const price = priceRows[0] || { count: 0 }
     return {
       items: items.map(item => publicProduct(item, sizesByProduct.get(String(item.id)) || [])),

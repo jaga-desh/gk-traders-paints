@@ -267,5 +267,5 @@ export default function About() {
 
 function BusinessWhatsAppAction() {
   const { business } = useBusiness()
-  return business.whatsapp ? <WhatsApp number={business.whatsapp} className="about-final-whatsapp" /> : null
+  return business.whatsappEnabled !== false && business.whatsapp ? <WhatsApp number={business.whatsapp} message={business.whatsappGeneralMessage} className="about-final-whatsapp" /> : null
 }

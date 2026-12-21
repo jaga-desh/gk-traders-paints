@@ -16,6 +16,9 @@ test('configured information, social links and directory API fit phone and deskt
   })
   await page.goto('/')
   await expect(page.locator('.info-bar')).toContainText(business.hours)
+  await expect(page.locator('.info-bar')).toContainText(digits)
+  await expect(page.locator('.info-bar')).not.toContainText(business.location)
+  await expect(page.locator('.info-bar svg.lucide-map-pin')).toHaveCount(0)
   await expect(page.locator('footer')).toContainText(business.location)
   await expect(page.locator('.social-links a')).toHaveCount(1)
   await expect(page.locator('.floating .whatsapp')).toHaveAttribute('href',new RegExp('wa.me/' + digits))
@@ -37,6 +40,24 @@ test('configured information, social links and directory API fit phone and deskt
   await page.locator('.site-header').getByRole('button',{name:'Search'}).click()
   await expect(page.getByRole('dialog').getByRole('link',{ name:'Berger Paints' })).toBeVisible()
   expect([...requested].sort()).toEqual(['brands','categories','settings'])
+})
+
+test('header hides unavailable opening hours while keeping phone and footer address', async ({ page }) => {
+  const digits = '7010499526'
+  await page.route('**/api/settings', route => route.fulfill({ json: {
+    ok: true, data: { business: { phone: digits, hours: 'null', location: 'Srivilliputhur address' }, directory: 'database' }
+  } }))
+  await page.goto('/')
+  await expect(page.locator('.info-bar')).toContainText(digits)
+  await expect(page.locator('.info-bar')).not.toContainText('null')
+  await expect(page.locator('.info-bar svg.lucide-clock3')).toHaveCount(0)
+  await expect(page.locator('.info-bar')).not.toContainText('Srivilliputhur address')
+  await expect(page.locator('footer')).toContainText('Srivilliputhur address')
+  for (const width of [320, 390, 768, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 844 })
+    await expect(page.locator('.info-bar')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
+  }
 })
 
 test('drawer and search remain usable with motion enabled', async ({ page }) => {

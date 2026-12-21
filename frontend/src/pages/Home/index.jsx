@@ -13,6 +13,9 @@ import { PrimaryButton, OutlineButton, SectionHeading, CategoryArt } from '../..
 import { brands, categories } from '../../utils/catalogue'
 import { brandAnchor } from '../../utils/navigation'
 import { colours } from '../../components/three/utils/options'
+import { useBusiness } from '../../context/Business'
+import { WhatsApp } from '../../components/layout/Contacts'
+import HomeBanners from './Banners'
 
 const ColourStudio = lazy(() => import('../../components/three/scenes/ColourStudioScene'))
 const OfferScene = lazy(() => import('../../components/three/scenes/OfferScene'))
@@ -21,6 +24,7 @@ const icons = [Sparkles,ShieldCheck,Brush,Wrench,SwatchBook,BookOpen,Calculator,
 const tone = ['peach','sky','aqua','amber','lavender','vanilla','mint','sunshine']
 
 export default function Home() {
+  const { business } = useBusiness()
   const [sample,setSample] = useState(colours[0])
   const [finish,setFinish] = useState('satin')
   const [collection,setCollection] = useState('Sunshine')
@@ -47,6 +51,7 @@ export default function Home() {
       </div>
       <span className="hero-drip drip-one" aria-hidden="true"/><span className="hero-drip drip-two" aria-hidden="true"/>
     </section>
+    <HomeBanners />
     <Reveal scroll><section className="home-section category-section wrap" aria-labelledby="category-title">
       <div className="section-intro"><div><p className="eyebrow">Find your starting point</p><SectionHeading id="category-title">Made for every surface.</SectionHeading></div><p>Explore paints, preparation and tools for projects inside and out.</p></div>
       <div className="category-grid">{categories.map(({name,slug},i)=>{const Icon=icons[i];return <Link key={slug} to={'/categories/'+slug} className={'category-tile '+tone[i]}>
@@ -66,7 +71,7 @@ export default function Home() {
 
     <Reveal scroll><section className="home-section offer-section" aria-labelledby="offer-title"><div className="wrap offer-layout"><div><p className="eyebrow">From our offers</p><SectionHeading id="offer-title">Good things are worth discovering.</SectionHeading><Feed resource="offers"/><Link className="pill dark-btn" to="/offers">Explore offers <ArrowRight size={17}/></Link></div><SceneContainer scene={OfferScene} studio="glossy" label="Illustrative paint bucket and ribbons" sceneProps={{colour:'#FF781F'}} fallback={<SceneFallback subject="can"/>}/></div></section></Reveal>
 
-    <Reveal scroll><section className="home-section feature-section" aria-labelledby="feature-title"><div className="wrap"><div className="section-intro"><div><p className="eyebrow">More ways to get started</p><SectionHeading id="feature-title">A helpful next step.</SectionHeading></div><p>Some services are still in development. Visit each page for current details.</p></div><div className="feature-grid">{features.map(([title,description,to,subject],i)=><Link key={title} to={to} className={'feature-card '+tone[i%tone.length]}><CategoryArt slug={subject}/><span className="eyebrow">In development</span><h3>{title}</h3><p>{description}</p><span className="text-link">Explore <ArrowUpRight size={16}/></span></Link>)}</div></div></section></Reveal>
+    <Reveal scroll><section className="home-section feature-section" aria-labelledby="feature-title"><div className="wrap"><div className="section-intro"><div><p className="eyebrow">More ways to get started</p><SectionHeading id="feature-title">A helpful next step.</SectionHeading></div><p>Some services are still in development. Visit each page for current details.</p></div><div className="feature-grid">{features.map(([title,description,to,subject],i)=><Link key={title} to={to} className={'feature-card '+tone[i%tone.length]}><CategoryArt slug={subject}/><span className="eyebrow">{to==='/visualizer'?'Room studio':to==='/colours'?'Colour gallery':'In development'}</span><h3>{title}</h3><p>{description}</p><span className="text-link">Explore <ArrowUpRight size={16}/></span></Link>)}</div></div></section></Reveal>
 
     <Reveal scroll><section className="home-section service-section"><div className="wrap"><p className="eyebrow">Here to help with the next step</p><SectionHeading>Paint, colour and project support.</SectionHeading><div className="service-grid"><article><SwatchBook/><h3>Explore product variety</h3><p>Browse paint categories and available products.</p></article><article><Palette/><h3>Discover colours</h3><p>Choose an illustrative starting point for your project.</p></article><article><Calculator/><h3>Plan your estimate</h3><p>Use the paint calculator when project details are ready.</p></article><article><Wrench/><h3>Ask about your project</h3><p>Get in touch to discuss the surface and tools you need.</p></article></div></div></section></Reveal>
 
@@ -74,8 +79,8 @@ export default function Home() {
 
     <Reveal scroll><section className="home-section blog-section" aria-labelledby="blog-title"><div className="wrap"><div className="section-intro"><div><p className="eyebrow">Ideas for your project</p><SectionHeading id="blog-title">From the painting guide.</SectionHeading></div><Link className="text-link" to="/blog">Explore the blog <ArrowRight size={17}/></Link></div><Feed resource="blog"/></div></section></Reveal>
 
-    <Reveal scroll><section className="home-section catalogue-section"><div className="wrap catalogue-layout"><div><p className="eyebrow">A range to explore</p><SectionHeading>Take the colour conversation with you.</SectionHeading><p>A digital catalogue is in development. Check back for the published collection.</p><span className="coming-label">Catalogue · In development</span><Link className="pill primary-btn" to="/catalogue">Explore digital catalogue <ArrowRight size={17}/></Link></div><div className="catalogue-art" aria-hidden="true">{['#FF781F','#FFD43B','#FF7295','#A78BFA','#62C9F5','#78DFC0'].map(color=><span key={color} style={{'--swatch':color}}/>)}</div></div></section></Reveal>
+    <Reveal scroll><section className="home-section catalogue-section"><div className="wrap catalogue-layout"><div><p className="eyebrow">A range to explore</p><SectionHeading>Take the colour conversation with you.</SectionHeading><p>Browse the digital catalogue by paint category and available store brands.</p><Link className="pill primary-btn" to="/catalogue">Explore digital catalogue <ArrowRight size={17}/></Link></div><div className="catalogue-art" aria-hidden="true">{['#FF781F','#FFD43B','#FF7295','#A78BFA','#62C9F5','#78DFC0'].map(color=><span key={color} style={{'--swatch':color}}/>)}</div></div></section></Reveal>
 
-    <section className="home-final"><div className="wrap final-panel"><div><p className="eyebrow">G.K Traders Paints</p><h2>Your Next Colour Starts Here.</h2><p>Explore the range or get in touch about your project.</p></div><div className="actions"><PrimaryButton to="/contact">Contact Us <ArrowRight size={18}/></PrimaryButton><OutlineButton to="/products">Explore Products</OutlineButton></div></div></section>
+    <section className="home-final"><div className="wrap final-panel"><div><p className="eyebrow">G.K Traders Paints</p><h2>Your Next Colour Starts Here.</h2><p>Explore the range or get in touch about your project.</p></div><div className="actions"><PrimaryButton to="/contact">Contact Us <ArrowRight size={18}/></PrimaryButton><OutlineButton to="/products">Explore Products</OutlineButton>{business.whatsappEnabled !== false && <WhatsApp number={business.whatsapp} message={business.whatsappGeneralMessage} />}</div></div></section>
   </>
 }

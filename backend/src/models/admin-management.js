@@ -5,6 +5,7 @@ import bcrypt from 'bcrypt'
 import { validateBusinessSettings } from '../services/business.js'
 import { can } from '../services/admin-permissions.js'
 import { stockChange } from '../utils/inventory.js'
+import { tidb } from '../config/env.js'
 
 const definitions = Object.freeze({
   products: { table:'products', fields:{
@@ -20,7 +21,10 @@ const definitions = Object.freeze({
   palettes: { table:'colour_palettes', fields:{name:'name',slug:'slug',description:'description',status:'status'}, relations:['colourIds'] },
   offers: { table:'offers', fields:{title:'title',slug:'slug',details:'details',offerType:'offer_type',discountType:'discount_type',discountValue:'discount_value',couponCode:'coupon_code',minimumPurchaseInr:'minimum_purchase_inr',maximumDiscountInr:'maximum_discount_inr',termsConditions:'terms_conditions',startsAt:'starts_at',endsAt:'ends_at',featured:'featured',status:'status'}, relations:['eligibleProductIds','eligibleCategoryIds','eligibleBrandIds'] },
   blog: { table:'blog_posts', fields:{title:'title',slug:'slug',excerpt:'excerpt',body:'body',coverImage:'cover_image',seoTitle:'seo_title',seoDescription:'seo_description',isPublished:'is_published',publishedAt:'published_at'} },
-  customers: { table:'customers', fields:{name:'name',phone:'phone',email:'email',status:'status'} }
+  customers: { table:'customers', fields:{name:'name',phone:'phone',email:'email',status:'status'} },
+  loyalty: { table:'loyalty_members', fields:{status:'status'} },
+  rewards: { table:'loyalty_rewards', fields:{name:'name',description:'description',pointsCost:'points_cost',status:'status'} },
+  banners: { table:'homepage_banners', fields:{heading:'heading',description:'description',ctaLabel:'cta_label',ctaPath:'cta_path',mediaAssetId:'media_asset_id',isEnabled:'is_enabled',sortOrder:'sort_order',startsAt:'starts_at',endsAt:'ends_at'} }
 })
 
 const relationSpecs = Object.freeze({
@@ -114,6 +118,16 @@ async function verifyPublished(connection, resource, input, current = {}) {
     }
     if (values.discount_type === 'fixed' && !(Number(values.discount_value) > 0)) throw new ApiError(422,'OFFER_DISCOUNT_INVALID','Fixed discounts must be greater than zero.')
   }
+  if (resource === 'banners' && values.is_enabled) {
+    const assetId=values.media_asset_id||values.mediaAssetId
+    if (!assetId) throw new ApiError(422,'BANNER_IMAGE_REQUIRED','Upload and select a banner image before enabling publication.')
+    const bannerAssetType=tidb?"media_purpose='homepage-banner'":"media_type='homepage-banner'"
+    const [[asset]]=await connection.execute(`SELECT id FROM media_assets WHERE id=? AND ${bannerAssetType} AND mime_type='image/webp'`,[assetId])
+    if (!asset) throw new ApiError(422,'BANNER_IMAGE_UNAVAILABLE','Choose an uploaded homepage banner image.')
+    const start=values.starts_at||values.startsAt
+    const end=values.ends_at||values.endsAt
+    if (start&&end&&new Date(end)<=new Date(start)) throw new ApiError(422,'BANNER_DATE_RANGE','The end date must be later than the start date.')
+  }
 }
 
 async function getRecord(connection, resource, id, lock = false) {
@@ -162,6 +176,7 @@ export async function createManagedResource(resource,input,actor) {
     return await withTransaction(database(),async connection=>{
       await verifyPublished(connection,resource,input)
       const fields=await compatibleFields(connection,resource,writeFields(resource,input))
+      if(resource==='banners')fields.push(['created_by',actor.id],['updated_by',actor.id])
       if (!fields.length) throw new ApiError(400,'EMPTY_CHANGE','Enter at least one field.')
       const columns=fields.map(([column])=>column)
       const [result]=await connection.execute(`INSERT INTO ${spec.table} (${columns.join(',')}) VALUES (${columns.map(()=>'?').join(',')})`,fields.map(([,value])=>value))
@@ -188,6 +203,7 @@ export async function updateManagedResource(resource,id,input,actor) {
       if (resource==='brands' && ['berger','indigo'].includes(current.slug) && changes.name && changes.name!==({berger:'Berger Paints',indigo:'Indigo Paints'})[current.slug]) throw new ApiError(422,'APPROVED_BRAND_NAME','Preserve the approved manufacturer display name.')
       if (new Date(current.updated_at).getTime()!==new Date(expectedUpdatedAt).getTime()) throw new ApiError(409,'UPDATE_CONFLICT','This record changed elsewhere. Reload it and review the latest values.')
       const fields=await compatibleFields(connection,resource,writeFields(resource,changes))
+      if(resource==='banners')fields.push(['updated_by',actor.id])
       await verifyPublished(connection,resource,changes,current)
       if (fields.length || Object.keys(changes).some(key=>spec.relations?.includes(key))) {
         const assignments=fields.map(([column])=>`${column}=?`).join(',')
@@ -428,8 +444,14 @@ export async function getManagedResource(resource,id) {
       if (!record) throw new ApiError(404,'RECORD_NOT_FOUND','This staff account is unavailable.')
       return { ...record,id:String(record.id) }
     }
+    if(resource==='bookings'){
+      const [[record]]=await connection.execute(`SELECT id,booking_reference,customer_name,customer_phone,customer_email,service_type,
+        scheduled_at,duration_minutes,status,customer_note,created_at,updated_at,version FROM bookings WHERE id=?`,[numericId])
+      if(!record)throw new ApiError(404,'RECORD_NOT_FOUND','This appointment is unavailable.')
+      return {...record,id:String(record.id)}
+    }
     const spec=definitions[resource]
-    if (!spec || !['categories','brands','colours','palettes','offers','blog'].includes(resource)) throw new ApiError(404,'ADMIN_RESOURCE_NOT_FOUND','This admin record is unavailable.')
+    if (!spec || !['categories','brands','colours','palettes','offers','blog','loyalty','rewards','banners'].includes(resource)) throw new ApiError(404,'ADMIN_RESOURCE_NOT_FOUND','This admin record is unavailable.')
     const record=await getRecord(connection,resource,numericId)
     if (!record) throw new ApiError(404,'RECORD_NOT_FOUND','This record is unavailable.')
     let related={}

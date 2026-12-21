@@ -9,6 +9,10 @@ import { associateImage, previewImage, receiveDocument, receiveImage, removeImag
 import { requireAuthenticated, requirePermission } from '../middleware/auth.js'
 import { adminChangePassword, adminCreate, adminCreateVariant, adminDashboard, adminDetail, adminInventoryAdjust, adminInventoryHistory, adminList, adminLogout, adminProfile, adminUpdate, adminUpdateVariant } from '../controllers/admin.js'
 import { ApiError, pending } from '../utils/http.js'
+import { adminBookingHistory, adminBookingsCalendar, adminBookingUpdate, bookingSlots, createPublicBooking } from '../controllers/bookings.js'
+import { adminAdjustPoints, adminCreateRedemption, adminGetLoyaltyRules, adminSaveLoyaltyRules, adminUpdateRedemption, publicLoyaltyRegistration, publicRewards } from '../controllers/loyalty.js'
+import { exportEnquiries } from '../controllers/admin-exports.js'
+import { adminCatalogue,catalogueConfig,cataloguePreview,importCommit,importPreview,productTemplate,updateCatalogue,productOptions } from '../controllers/product-tools.js'
 
 export const limit = (count, minutes, identifier) => rateLimit({
   windowMs: minutes * 60_000, limit: count, standardHeaders: 'draft-8', legacyHeaders: false,
@@ -25,6 +29,8 @@ export function apiRoutes() {
   api.get('/brands', list('brands'))
   api.get('/brands/:slug', brand)
   api.get('/products', products)
+  api.get('/catalogue/config', catalogueConfig)
+  api.get('/catalogue/products', products)
   api.get('/products/:slug/related', relatedProducts)
   api.get('/products/:slug', product)
   api.get('/settings', settings)
@@ -41,19 +47,37 @@ export function apiRoutes() {
   api.get('/offers/:slug/products', offerProducts)
   api.get('/offers/:slug', offer)
   api.post('/enquiries', limit(5, 15, 'public-enquiries'), createEnquiry)
-  for (const resource of ['products', 'offers', 'blog']) api.get('/homepage/' + resource, homeFeed(resource))
+  for (const resource of ['products', 'offers', 'blog','banners']) api.get('/homepage/' + resource, homeFeed(resource))
 
-  // Explicit contracts for later phases. No speculative reads or writes.
-  for (const path of ['/loyalty']) api.get(path, pending)
-  for (const path of ['/bookings', '/ai/recommendations']) api.post(path, pending)
+  api.get('/loyalty', publicRewards)
+  api.post('/loyalty/members', limit(4,60,'loyalty-registration'), publicLoyaltyRegistration)
+  api.get('/bookings/availability', bookingSlots)
+  api.post('/bookings', limit(5,15,'public-bookings'), createPublicBooking)
+  api.post('/ai/recommendations', pending)
 
   const admin = Router()
   admin.get('/', requireAuthenticated(), adminProfile)
   admin.post('/logout', requireAuthenticated(), adminLogout)
   admin.post('/profile/password', requireAuthenticated(), adminChangePassword)
+  admin.get('/products/import/template.csv',requirePermission('products:write'),productTemplate)
+  admin.get('/products/options',requirePermission('catalog:read'),productOptions)
+  admin.post('/products/import/preview',requirePermission('products:write'),limit(20,5,'product-import-preview'),importPreview)
+  admin.post('/products/import/commit',requirePermission('products:write'),limit(5,5,'product-import-commit'),importCommit)
+  admin.get('/catalogue/config',requirePermission('settings:write'),adminCatalogue)
+  admin.post('/catalogue/preview',requirePermission('settings:write'),cataloguePreview)
+  admin.post('/catalogue/config',requirePermission('settings:write'),updateCatalogue)
   admin.post('/products/:productId/variants', (req,res,next)=>requirePermission('products:write')(req,res,next), adminCreateVariant)
   admin.post('/products/:productId/variants/:variantId/update', (req,res,next)=>requirePermission('products:write')(req,res,next), adminUpdateVariant)
   admin.get('/dashboard', requirePermission('dashboard:read'), adminDashboard)
+  admin.get('/enquiries/export.csv', requirePermission('enquiries:export'), exportEnquiries)
+  admin.get('/bookings/calendar', requirePermission('bookings:read'), adminBookingsCalendar)
+  admin.get('/bookings/:id/history', requirePermission('bookings:read'), adminBookingHistory)
+  admin.post('/bookings/:id/update', requirePermission('bookings:write'), adminBookingUpdate)
+  admin.post('/loyalty/points/adjust', requirePermission('loyalty:write'), adminAdjustPoints)
+  admin.post('/loyalty/redemptions', requirePermission('loyalty:write'), adminCreateRedemption)
+  admin.post('/loyalty/redemptions/:id/update', requirePermission('loyalty:write'), adminUpdateRedemption)
+  admin.get('/loyalty/rules', requirePermission('loyalty:read'), adminGetLoyaltyRules)
+  admin.post('/loyalty/rules', requirePermission('loyalty:write'), adminSaveLoyaltyRules)
   admin.get('/media/:id/preview',requirePermission('media:write'),previewImage)
   admin.post('/documents',requirePermission('products:write'),limit(5,5),receiveDocument,saveProductDocument)
   admin.post('/documents/:id/update',requirePermission('products:write'),updateProductDocument)
@@ -62,12 +86,13 @@ export function apiRoutes() {
   const readPermissions = {
     products:'catalog:read',categories:'catalog:read',brands:'catalog:read',colours:'catalog:read',
     palettes:'catalog:read',offers:'catalog:read',enquiries:'enquiries:read',customers:'customers:read',
-    inventory:'inventory:read',media:'media:write',users:'users:write',settings:'settings:write',audit:'audit:read',blog:'catalog:read'
+    inventory:'inventory:read',media:'media:write',users:'users:write',settings:'settings:write',audit:'audit:read',blog:'catalog:read',
+    bookings:'bookings:read',loyalty:'loyalty:read',rewards:'loyalty:read',loyalty_transactions:'loyalty:read',loyalty_redemptions:'loyalty:read',banners:'banners:write'
   }
   const writePermissions = {
     products:'products:write',categories:'categories:write',brands:'brands:write',colours:'colours:write',
     palettes:'palettes:write',offers:'offers:write',enquiries:'enquiries:write',customers:'customers:write',
-    users:'users:write',settings:'settings:write',blog:'blog:write'
+    users:'users:write',settings:'settings:write',blog:'blog:write',bookings:'bookings:write',loyalty:'loyalty:write',rewards:'loyalty:write',banners:'banners:write'
   }
   const writeGuard = req => {
     const permission=writePermissions[req.params.resource]

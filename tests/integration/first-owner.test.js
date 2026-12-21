@@ -11,9 +11,19 @@ const suffix = randomUUID()
 const username = `own_${suffix.replaceAll('-', '').slice(0, 16)}`
 const password = `A${randomBytes(24).toString('hex')}a1!`
 const pool = database()
-const ownerIntegrationEnabled = /^gk_test_submission_20261219(?:_r2|_[0-9a-f]{10})?$/.test(process.env.DB_INTEGRATION_NAME) &&
-  process.env.DB_INTEGRATION_HOST === '127.0.0.1' && process.env.DB_INTEGRATION_PORT === '43322'
+const freshProbe = process.env.DB_INTEGRATION_PORT === '43324' && /^[a-f0-9]{10}$/.test(process.env.GK_VERIFIED_PROBE) &&
+  process.env.DB_INTEGRATION_NAME === 'gk_test_submission_20261219_' + process.env.GK_VERIFIED_PROBE
+const localOwnerIntegrationEnabled = /^gk_test_submission_20261219(?:_r2|_[0-9a-f]{10})?$/.test(process.env.DB_INTEGRATION_NAME) &&
+  process.env.DB_INTEGRATION_HOST === '127.0.0.1' && (process.env.DB_INTEGRATION_PORT === '43322' || freshProbe)
+const tidbOwnerIntegrationEnabled = process.env.GK_VERIFIED_TIDB_TEST === 'true' &&
+  process.env.GK_VERIFIED_TIDB_SCHEMA === 'gk_test_tidb_20261220' &&
+  process.env.DB_INTEGRATION_NAME === 'gk_test_tidb_20261220' &&
+  process.env.DB_INTEGRATION_USER.endsWith('.gk_test_20261220') &&
+  process.env.DB_INTEGRATION_PORT === '4000' && process.env.DB_INTEGRATION_TLS === 'true' &&
+  /^[a-z0-9.-]+\.tidbcloud\.com$/i.test(process.env.DB_INTEGRATION_HOST)
+const ownerIntegrationEnabled = localOwnerIntegrationEnabled || tidbOwnerIntegrationEnabled
 let createdOwnerId
+const createdOwnerIds=[]
 let initialAdminRows
 const fixtureUserIds = []
 
@@ -22,7 +32,8 @@ beforeAll(async () => {
   if (!/^gk_test_[a-z0-9_]+$/.test(identity.schema_name) || identity.schema_name === process.env.DB_INTEGRATION_CLIENT_NAME) {
     throw new Error('First-owner integration test requires the guarded isolated schema.')
   }
-  if (identity.schema_name !== process.env.DB_INTEGRATION_NAME || !ownerIntegrationEnabled || process.env.DB_PORT !== '43322' || process.env.DB_HOST !== '127.0.0.1') {
+  if (identity.schema_name !== process.env.DB_INTEGRATION_NAME || !ownerIntegrationEnabled || process.env.DB_PORT !== process.env.DB_INTEGRATION_PORT ||
+      (localOwnerIntegrationEnabled && process.env.DB_HOST !== '127.0.0.1') || (tidbOwnerIntegrationEnabled && process.env.DB_HOST !== process.env.DB_INTEGRATION_HOST)) {
     throw new Error('Owner tests are restricted to the configured isolated integration schema.')
   }
   const [[role]] = await pool.query("SELECT COUNT(*) AS total FROM roles WHERE code='owner'")
@@ -45,12 +56,12 @@ beforeAll(async () => {
 })
 
 afterAll(async () => {
-  if (createdOwnerId) {
-    await pool.execute('DELETE FROM admin_sessions WHERE user_id=?', [createdOwnerId])
-    await pool.execute('DELETE FROM audit_logs WHERE actor_id=? OR (resource_type=? AND resource_id=?)', [createdOwnerId, 'users', String(createdOwnerId)])
-    await pool.execute('DELETE FROM users WHERE id=?', [createdOwnerId])
+  for (const id of createdOwnerIds) {
+    await pool.execute('DELETE FROM admin_sessions WHERE user_id=?', [id])
+    await pool.execute('DELETE FROM audit_logs WHERE actor_id=? OR (resource_type=? AND resource_id=?)', [id, 'users', String(id)])
+    await pool.execute('DELETE FROM users WHERE id=?', [id])
   }
-  for (const id of fixtureUserIds) {
+  for (const id of [...fixtureUserIds].reverse()) {
     await pool.execute('DELETE FROM admin_sessions WHERE user_id=?', [id])
     await pool.execute('DELETE FROM audit_logs WHERE actor_id=? OR (resource_type=? AND resource_id=?)', [id,'users',String(id)])
     await pool.execute('DELETE FROM users WHERE id=?', [id])
@@ -63,7 +74,7 @@ async function ownerCount() {
   return Number(row.total)
 }
 
-describe.skipIf(!ownerIntegrationEnabled)('first-owner provisioning in isolated MariaDB test schema', () => {
+describe.skipIf(!ownerIntegrationEnabled)('first-owner provisioning in isolated database test schema', () => {
   it('rejects duplicate username, duplicate email and weak password before any owner exists', async () => {
     const [[existingAdmin]] = await pool.query("SELECT email FROM users u JOIN roles r ON r.id=u.role_id WHERE r.code='admin' ORDER BY u.id LIMIT 1")
     await expect(createFirstOwner(pool, { username, email: existingAdmin?.email, displayName: 'Duplicate', password }))
@@ -201,6 +212,7 @@ describe.skipIf(!ownerIntegrationEnabled)('first-owner provisioning in isolated 
       username: candidate, displayName: `Isolated Owner ${index + 1}`, password
     })))
     const successes = results.filter(result => result.status === 'fulfilled')
+    createdOwnerIds.push(...successes.map(result=>Number(result.value.id)))
     expect(successes).toHaveLength(1)
     createdOwnerId = Number(successes[0].value.id)
     expect(results.filter(result => result.status === 'rejected')).toHaveLength(1)

@@ -57,9 +57,11 @@ async function seed(db) {
 }
 let db
 try {
-  requireCondition(tidb && env.DB_TLS==='true' && env.DB_USER.endsWith('.gksetup') &&
-    (target==='gk_traders_paints'||/^gk_test_tidb_\d+$/.test(target)) &&
-    tables.length===44 && tables.every(Boolean) && ['--create','--seed-empty','--verify'].includes(mode),
+  const isolatedInitialize=mode==='--initialize-test' && target==='gk_test_tidb_20261220' && env.DB_USER.endsWith('.gk_mig_20261220')
+  requireCondition(tidb && env.DB_TLS==='true' && env.DB_PORT===4000 &&
+    ((env.DB_USER.endsWith('.gksetup') && (target==='gk_traders_paints'||/^gk_test_tidb_\d+$/.test(target)) &&
+      ['--create','--seed-empty','--verify'].includes(mode)) || isolatedInitialize) &&
+    tables.length===44 && tables.every(Boolean),
   'Use a dedicated TiDB setup account, approved target and explicit mode.')
   const options=dbOptions()
   delete options.database
@@ -68,8 +70,12 @@ try {
   requireCondition(db.connection.stream.authorized && server.version.includes('TiDB') &&
     server.account.startsWith(env.DB_USER+'@') && +server.ck===1 && +server.fk===1 && +server.enabled===1 &&
     server.txn.toLowerCase()==='pessimistic','TLS, account, transaction mode or constraint check failed.')
-  if(mode==='--create') {
-    await db.query('CREATE DATABASE ?? DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci',[target])
+  if(mode==='--create'||isolatedInitialize) {
+    if(isolatedInitialize){
+      await db.query('USE ??',[target])
+      const [[existing]]=await db.query("SELECT COUNT(*) total FROM information_schema.TABLES WHERE TABLE_SCHEMA=DATABASE()")
+      requireCondition(Number(existing.total)===0,'The isolated test schema must start with zero tables.')
+    }else await db.query('CREATE DATABASE ?? DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci',[target])
     await db.query('USE ??',[target])
     for (const statement of ddl) await db.query(statement)
   } else await db.query('USE ??',[target])

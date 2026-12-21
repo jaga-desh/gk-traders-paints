@@ -7,7 +7,7 @@ import request from 'supertest'
 import { createApp } from '../../backend/src/app.js'
 import { closeDatabase, database } from '../../backend/src/config/database.js'
 import { env, root } from '../../backend/src/config/env.js'
-import { createMemorySessions } from '../../backend/src/services/session-store.js'
+import { createMemorySessions, databaseSessions } from '../../backend/src/services/session-store.js'
 import { isolatedCleanupConnection } from '../../backend/scripts/phase13-test-cleanup.js'
 import { store } from '../../backend/src/models/store.js'
 
@@ -42,7 +42,7 @@ afterAll(async () => {
 describe('isolated MariaDB and API integration', () => {
   it('connects to the acknowledged test schema and verifies database readiness', async () => {
     const [[server]] = await pool.query('SELECT VERSION() AS version, DATABASE() AS database_name')
-    expect(server.version).toMatch(/MariaDB|MySQL/i)
+    expect(server.version).toMatch(/MariaDB|MySQL|TiDB/i)
     expect(server.database_name).toBe(process.env.DB_INTEGRATION_NAME)
     const [grantRows] = await pool.query('SHOW GRANTS')
     const grants = grantRows.map(row => Object.values(row)[0]).map(line => {
@@ -58,10 +58,22 @@ describe('isolated MariaDB and API integration', () => {
     const files = (await readdir(migrationDirectory))
       // 007 and 008 are profile-specific approvals, not ordinary canonical setup migrations.
       .filter(name => /^\d{3}_[a-z_]+\.sql$/.test(name) &&
-        !['007_legacy_schema_reconciliation.sql', '008_admin_management.sql'].includes(name))
+      !['007_legacy_schema_reconciliation.sql', '008_admin_management.sql', '010_booking_loyalty_banners.sql'].includes(name))
       .sort()
     const [history] = await pool.query('SELECT version_name, checksum FROM schema_migrations ORDER BY version_name')
-    if (/^gk_test_submission_20261219(?:_r2|_[0-9a-f]{10})?$/.test(process.env.DB_INTEGRATION_NAME) && process.env.DB_INTEGRATION_PORT === '43322' && process.env.DB_INTEGRATION_HOST === '127.0.0.1') {
+    const freshProbe = process.env.DB_INTEGRATION_PORT === '43324' && !!process.env.GK_VERIFIED_PROBE
+    if (process.env.GK_VERIFIED_TIDB_TEST==='true') {
+      expect(process.env.GK_VERIFIED_TIDB_SCHEMA).toBe(process.env.DB_INTEGRATION_NAME)
+      expect(history.map(row=>row.version_name)).toEqual(['009_username_authentication.sql','010_booking_loyalty_banners.sql'])
+      for(const [table,name] of [['phase12_schema_reconciliations','007_legacy_schema_reconciliation.sql'],['phase13_admin_migrations','008_admin_management.sql']]){
+        const [[marker]]=await pool.execute(`SELECT checksum FROM ${table} WHERE version_name=?`,[name])
+        const sql=(await readFile(join(migrationDirectory,name),'utf8')).replaceAll('\r\n','\n')
+        expect(marker?.checksum).toBe(createHash('sha256').update(sql).digest('hex'))
+      }
+      const [[ten]]=await pool.query("SELECT checksum FROM schema_migrations WHERE version_name='010_booking_loyalty_banners.sql'")
+      const tidbSql=(await readFile(join(root,'database/tidb-migrations/010_booking_loyalty_banners.sql'),'utf8')).replaceAll('\r\n','\n')
+      expect(ten?.checksum).toBe(createHash('sha256').update(tidbSql).digest('hex'))
+    } else if (/^gk_test_submission_20261219(?:_r2|_[0-9a-f]{10})?$/.test(process.env.DB_INTEGRATION_NAME) && (process.env.DB_INTEGRATION_PORT === '43322' || freshProbe) && process.env.DB_INTEGRATION_HOST === '127.0.0.1') {
       // This restored clone has intentionally unknown pre-existing history. Rehearsal records only 009.
       expect(history.map(row => row.version_name)).toEqual(['009_username_authentication.sql'])
     } else {
@@ -70,7 +82,9 @@ describe('isolated MariaDB and API integration', () => {
       expect(history.some(row => row.version_name === '008_admin_management.sql')).toBe(false)
     }
     for (const row of history) {
-      const sql = (await readFile(join(migrationDirectory, row.version_name), 'utf8')).replaceAll('\r\n', '\n')
+      const directory=process.env.GK_VERIFIED_TIDB_TEST==='true'&&row.version_name==='010_booking_loyalty_banners.sql'
+        ? join(root,'database/tidb-migrations') : migrationDirectory
+      const sql = (await readFile(join(directory, row.version_name), 'utf8')).replaceAll('\r\n', '\n')
       expect(row.checksum).toBe(createHash('sha256').update(sql).digest('hex'))
     }
   })
@@ -148,11 +162,21 @@ describe('isolated MariaDB and API integration', () => {
     expect(await bcrypt.compare(password, authRow.password_hash)).toBe(true)
     const login = await request(app).post('/api/auth/login').send({ username: adminUsername, password }).expect(200)
     expect(login.body.data.token).toBeTruthy()
+    const [[admin]] = await pool.execute('SELECT id FROM users WHERE username=?', [adminUsername])
+    const expiredTokenId = randomUUID()
+    const futureTokenId = randomUUID()
+    await pool.execute('INSERT INTO admin_sessions (token_id,user_id,expires_at) VALUES (?,?,?),(?,?,?)', [
+      expiredTokenId, admin.id, new Date(Date.now() - 60_000),
+      futureTokenId, admin.id, new Date(Date.now() + 60_000),
+    ])
+    expect(await databaseSessions.isActive(expiredTokenId, admin.id)).toBe(false)
+    expect(await databaseSessions.isActive(futureTokenId, admin.id)).toBe(true)
+    await cleanup.execute('DELETE FROM admin_sessions WHERE token_id IN (?,?)', [expiredTokenId, futureTokenId])
     const profile = await request(app).get('/api/admin').set('Authorization', `Bearer ${login.body.data.token}`).expect(200)
     expect(profile.body.data.user).toMatchObject({ username: adminUsername, email: adminEmail })
     const dashboard = await request(app).get('/api/admin/dashboard').set('Authorization', `Bearer ${login.body.data.token}`).expect(200)
     expect(dashboard.body.data.database.connected).toBe(true)
-    expect(dashboard.body.data.inventory).toEqual({ configured: false, trackedProducts: null, lowStock: null })
+    expect(dashboard.body.data.inventory).toEqual({ configured: false, trackedProducts: null, lowStock: null, available:null, unknownQuantity:null })
     const products = await request(app).get('/api/admin/products?page=1&pageSize=10&sort=name&direction=asc')
       .set('Authorization', `Bearer ${login.body.data.token}`).expect(200)
     const [[actualProducts]] = await pool.query('SELECT COUNT(*) AS total FROM products')
