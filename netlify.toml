@@ -1,5 +1,5 @@
 [build]
-command = "npm run build --workspace @gk/frontend"
+command = "npm ci --include=dev && npm run build --workspace @gk/frontend"
 publish = "frontend/dist"
 
 [build.environment]
