@@ -3,7 +3,7 @@ import globals from 'globals'
 import hooks from 'eslint-plugin-react-hooks'
 
 export default [
-  { ignores: ['**/dist/**', '**/node_modules/**', '**/uploads/**', 'test-results/**', 'playwright-report/**', 'coverage/**'] },
+  { ignores: ['**/dist/**', '**/node_modules/**', '**/uploads/**', '.netlify/**', 'test-results/**', 'playwright-report/**', 'coverage/**'] },
   js.configs.recommended,
   { files: ['**/*.js'], languageOptions: { globals: globals.node } },
   { files: ['frontend/scripts/**/*.mjs'], languageOptions: { globals: { ...globals.node, ...globals.browser } } },

@@ -17,7 +17,7 @@ describe('catalogue query safety', () => {
     expect(execute).toHaveBeenCalledTimes(1)
     const [query, parameters] = execute.mock.calls[0]
     expect(query.sql).toContain('FROM schema_migrations WHERE version_name=? AND checksum=?')
-    expect(parameters).toEqual(['010_booking_loyalty_banners.sql', '1f1de7816a3876e7edeb50dcd9f3ebfec009aeddc5ac4835a2adb4ceac8ed09e'])
+    expect(parameters).toEqual(['010_booking_loyalty_banners.sql', '636491b651e22087428a4f3a2eaa6d98c8c86ccf6d3194cf392c067575dfc285'])
   })
 
   it('reads scheduled public WebP banners after the feature schema is verified', async () => {

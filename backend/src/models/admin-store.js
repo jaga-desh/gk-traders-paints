@@ -1,10 +1,19 @@
-import { readFile } from 'node:fs/promises'
-import { join } from 'node:path'
-import { createHash } from 'node:crypto'
 import { database, withTransaction } from '../config/database.js'
 import { readRows } from '../config/read-rows.js'
-import { root, tidb } from '../config/env.js'
+import { tidb } from '../config/env.js'
 import { ApiError, unavailable } from '../utils/http.js'
+
+// Keep schema guards independent of deployment filesystem layout. Netlify Server
+// bundles the application into a function and does not guarantee that migration
+// SQL files referenced through a runtime-computed path are included in the bundle.
+const ADMIN_MIGRATION = Object.freeze({
+  version: '008_admin_management.sql',
+  checksum: '343a0dff850c8b6c2ee44b27e06d5c4d8ea39b6fa98e316c09ecd72685ee0857'
+})
+const FEATURE_MIGRATION = Object.freeze({
+  version: '010_booking_loyalty_banners.sql',
+  checksum: '636491b651e22087428a4f3a2eaa6d98c8c86ccf6d3194cf392c067575dfc285'
+})
 
 const resources = Object.freeze({
   products: {
@@ -112,10 +121,8 @@ async function query(sql, params = []) {
 
 export async function requireAdminSchema() {
   try {
-    const source = (await readFile(join(root, 'database/migrations/008_admin_management.sql'), 'utf8')).replaceAll('\r\n','\n')
-    const checksum = createHash('sha256').update(source).digest('hex')
     const rows = await query(`SELECT version_name FROM phase13_admin_migrations WHERE version_name=? AND checksum=? LIMIT 1`,
-      ['008_admin_management.sql', checksum])
+      [ADMIN_MIGRATION.version, ADMIN_MIGRATION.checksum])
     if (rows.length !== 1) throw new ApiError(503,'ADMIN_SCHEMA_UNAVAILABLE','Admin changes require the reviewed management schema and scoped database permissions.')
   } catch (error) {
     if (error instanceof ApiError) throw error
@@ -125,12 +132,7 @@ export async function requireAdminSchema() {
 
 export async function requireFeatureSchema() {
   try {
-    const path=tidb
-      ? join(root,'database/tidb-migrations/010_booking_loyalty_banners.sql')
-      : join(root,'database/migrations/010_booking_loyalty_banners.sql')
-    const source=(await readFile(path,'utf8')).replaceAll('\r\n','\n')
-    const checksum=createHash('sha256').update(source).digest('hex')
-    const rows=await query('SELECT version_name FROM schema_migrations WHERE version_name=? AND checksum=? LIMIT 1',['010_booking_loyalty_banners.sql',checksum])
+    const rows=await query('SELECT version_name FROM schema_migrations WHERE version_name=? AND checksum=? LIMIT 1',[FEATURE_MIGRATION.version,FEATURE_MIGRATION.checksum])
     if(rows.length!==1)throw new ApiError(503,'FEATURE_SCHEMA_UNAVAILABLE','Bookings, loyalty and homepage banners are not configured in this database.')
   } catch(error) {
     if(error instanceof ApiError)throw error
