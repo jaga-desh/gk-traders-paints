@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto'
 import bcrypt from 'bcrypt'
 import sharp from 'sharp'
 import request from 'supertest'
+import { databaseTimestampToIso, databaseTimestampToIstInput, istInputToIso } from '../../frontend/src/utils/dateTime.js'
 import { createApp } from '../../backend/src/app.js'
 import { database, closeDatabase } from '../../backend/src/config/database.js'
 import { env } from '../../backend/src/config/env.js'
@@ -14,6 +15,8 @@ const username='flow_'+tag,password='A'+randomBytes(24).toString('hex')+'a1!'
 const phone='+91000'+tag.replace(/[^0-9]/g,'').padEnd(7,'0').slice(0,7)
 const app=createApp()
 let db,actorId,auth,bookingId,memberId,rewardId,redemptionId,bannerId,mediaId,mediaFilename
+const bookingIds = new Set()
+const enquiryIds = new Set()
 
 beforeAll(async()=>{
   if(!enabled) return
@@ -35,7 +38,8 @@ afterAll(async()=>{
     if(redemptionId){await db.execute('DELETE FROM loyalty_transactions WHERE redemption_id=?',[redemptionId]);await db.execute('DELETE FROM loyalty_redemptions WHERE id=?',[redemptionId])}
     if(memberId){await db.execute('DELETE FROM loyalty_transactions WHERE member_id=?',[memberId]);await db.execute('DELETE FROM loyalty_members WHERE id=?',[memberId])}
     if(rewardId)await db.execute('DELETE FROM loyalty_rewards WHERE id=?',[rewardId])
-    if(bookingId){await db.execute('DELETE FROM booking_events WHERE booking_id=?',[bookingId]);await db.execute('DELETE FROM bookings WHERE id=?',[bookingId])}
+    for(const id of bookingIds){await db.execute('DELETE FROM booking_events WHERE booking_id=?',[id]);await db.execute('DELETE FROM bookings WHERE id=?',[id])}
+    for(const id of enquiryIds){await db.execute('DELETE FROM enquiry_internal_notes WHERE enquiry_id=?',[id]);await db.execute('DELETE FROM enquiries WHERE id=?',[id])}
     if(actorId){await db.execute('DELETE FROM admin_sessions WHERE user_id=?',[actorId]);await db.execute('DELETE FROM audit_logs WHERE actor_id=? OR resource_id IN (?,?,?,?)',[actorId,bookingId||'0',memberId||'0',bannerId||'0',mediaId||'0']);await db.execute('DELETE FROM users WHERE id=?',[actorId])}
   }finally{await closeDatabase()}
 })
@@ -46,6 +50,7 @@ describe.skipIf(!enabled)('isolated TiDB Migration 010 API persistence',()=>{
     const key=randomUUID(),body={requestKey:key,name:'Isolated Booking',phone,serviceType:'Paint consultation',scheduledAt,durationMinutes:60,note:null}
     const created=await request(app).post('/api/bookings').send(body).expect(201)
     bookingId=created.body.data.id
+    bookingIds.add(String(bookingId))
     await request(app).post('/api/bookings').send(body).expect(200)
     await request(app).post('/api/bookings').send({...body,requestKey:randomUUID()}).expect(409)
     const [[saved]]=await db.execute('SELECT id,status,updated_at FROM bookings WHERE id=?',[bookingId])
@@ -55,6 +60,90 @@ describe.skipIf(!enabled)('isolated TiDB Migration 010 API persistence',()=>{
     expect(confirmed.body.data.status).toBe('confirmed')
     const history=await request(app).get('/api/admin/bookings/'+bookingId+'/history').set('Authorization',auth).expect(200)
     expect(history.body.data.map(row=>row.action_name)).toContain('confirmed')
+  })
+
+  it('edits bookings using IST form values, preserves optimistic concurrency, and saves valid status transitions',async()=>{
+    const workflowApp=createApp()
+    const scheduledAt=new Date(Math.ceil((Date.now()+5*86400000)/1800000)*1800000).toISOString()
+    const created=await request(workflowApp).post('/api/bookings').send({requestKey:randomUUID(),name:'Isolated Edit',phone,serviceType:'Paint consultation',scheduledAt,durationMinutes:60}).expect(201)
+    const id=String(created.body.data.id);bookingIds.add(id)
+    const detail=await request(workflowApp).get('/api/admin/bookings/'+id).set('Authorization',auth).expect(200)
+    const initialLocal=databaseTimestampToIstInput(detail.body.data.scheduled_at)
+    expect(istInputToIso(initialLocal)).toBe(databaseTimestampToIso(detail.body.data.scheduled_at))
+    const nextLocal=databaseTimestampToIstInput(new Date(Date.parse(scheduledAt)+2*60*60*1000))
+    const confirmed=await request(workflowApp).post('/api/admin/bookings/'+id+'/update').set('Authorization',auth)
+      .send({status:'confirmed',scheduledAt:istInputToIso(nextLocal),expectedUpdatedAt:databaseTimestampToIso(detail.body.data.updated_at)}).expect(200)
+    expect(confirmed.body.data.status).toBe('confirmed')
+    expect(databaseTimestampToIso(confirmed.body.data.scheduled_at)).toBe(istInputToIso(nextLocal))
+    await request(workflowApp).post('/api/admin/bookings/'+id+'/update').set('Authorization',auth)
+      .send({status:'cancelled',expectedUpdatedAt:databaseTimestampToIso(detail.body.data.updated_at)}).expect(409)
+    const completed=await request(workflowApp).post('/api/admin/bookings/'+id+'/update').set('Authorization',auth)
+      .send({status:'completed',expectedUpdatedAt:databaseTimestampToIso(confirmed.body.data.updated_at)}).expect(200)
+    expect(completed.body.data.status).toBe('completed')
+
+    const cancelBooking=await request(workflowApp).post('/api/bookings').send({requestKey:randomUUID(),name:'Isolated Cancel',phone,serviceType:'Paint consultation',scheduledAt:new Date(Math.ceil((Date.now()+6*86400000)/1800000)*1800000).toISOString(),durationMinutes:60}).expect(201)
+    bookingIds.add(String(cancelBooking.body.data.id))
+    const cancelDetail=await request(workflowApp).get('/api/admin/bookings/'+cancelBooking.body.data.id).set('Authorization',auth).expect(200)
+    const cancelled=await request(workflowApp).post('/api/admin/bookings/'+cancelBooking.body.data.id+'/update').set('Authorization',auth)
+      .send({status:'cancelled',expectedUpdatedAt:databaseTimestampToIso(cancelDetail.body.data.updated_at)}).expect(200)
+    expect(cancelled.body.data.status).toBe('cancelled')
+    const persisted=await request(workflowApp).get('/api/admin/bookings/'+cancelBooking.body.data.id).set('Authorization',auth).expect(200)
+    expect(persisted.body.data.status).toBe('cancelled')
+  })
+
+  it('updates enquiries with staff-only note history and deletes individual and bulk records transactionally',async()=>{
+    const makeEnquiry=async name=>{
+      const response=await request(app).post('/api/enquiries').send({requestKey:randomUUID(),name,contactMethod:'phone',phone,type:'general',message:'Isolated integration fixture.'}).expect(201)
+      const [[row]]=await db.execute('SELECT id FROM enquiries WHERE reference=?',[response.body.data.reference])
+      if(!row)throw new Error('The isolated enquiry fixture was not persisted.')
+      enquiryIds.add(String(row.id))
+      return String(row.id)
+    }
+    const first=await makeEnquiry('Isolated Enquiry One')
+    await request(app).delete('/api/admin/enquiries/'+first).expect(401)
+    const detail=await request(app).get('/api/admin/enquiries/'+first).set('Authorization',auth).expect(200)
+    const updated=await request(app).post('/api/admin/enquiries/'+first+'/update').set('Authorization',auth)
+      .send({status:'in_progress',internalNote:'Isolated staff-only note.',expectedUpdatedAt:databaseTimestampToIso(detail.body.data.updated_at)}).expect(200)
+    expect(updated.body.data.status).toBe('in_progress')
+    const persisted=await request(app).get('/api/admin/enquiries/'+first).set('Authorization',auth).expect(200)
+    expect(persisted.body.data.internalNotes.map(item=>item.note)).toContain('Isolated staff-only note.')
+    const deleted=await request(app).delete('/api/admin/enquiries/'+first).set('Authorization',auth).expect(200)
+    expect(deleted.body.data.deleted).toBe(1)
+    await request(app).get('/api/admin/enquiries/'+first).set('Authorization',auth).expect(404)
+    const [[notes]]=await db.execute('SELECT COUNT(*) total FROM enquiry_internal_notes WHERE enquiry_id=?',[first])
+    expect(Number(notes.total)).toBe(0)
+
+    const many=[await makeEnquiry('Isolated Enquiry Two'),await makeEnquiry('Isolated Enquiry Three')]
+    await request(app).delete('/api/admin/enquiries/bulk').set('Authorization',auth).send({ids:[many[0],many[1],'99999999999999999999']}).expect(409)
+    for(const id of many)await request(app).get('/api/admin/enquiries/'+id).set('Authorization',auth).expect(200)
+    const bulk=await request(app).delete('/api/admin/enquiries/bulk').set('Authorization',auth).send({ids:many}).expect(200)
+    expect(bulk.body.data.deleted).toBe(2)
+    for(const id of many)await request(app).get('/api/admin/enquiries/'+id).set('Authorization',auth).expect(404)
+  })
+
+  it('deletes bookings individually and in bulk and frees cancelled appointment availability',async()=>{
+    const workflowApp=createApp()
+    const start=new Date(Date.now()+8*86400000)
+    const scheduledAt=new Date(Math.ceil(start.getTime()/1800000)*1800000).toISOString()
+    const body={requestKey:randomUUID(),name:'Isolated Delete',phone,serviceType:'Paint consultation',scheduledAt,durationMinutes:60}
+    const created=await request(workflowApp).post('/api/bookings').send(body).expect(201)
+    const id=String(created.body.data.id);bookingIds.add(id)
+    const window={from:new Date(Date.parse(scheduledAt)-3600000).toISOString(),to:new Date(Date.parse(scheduledAt)+7200000).toISOString()}
+    const availabilityPath='/api/bookings/availability?'+new URLSearchParams(window)
+    expect((await request(workflowApp).get(availabilityPath).expect(200)).body.data.some(row=>databaseTimestampToIso(row.scheduled_at)===scheduledAt)).toBe(true)
+    const removed=await request(workflowApp).delete('/api/admin/bookings/'+id).set('Authorization',auth).expect(200)
+    expect(removed.body.data.deleted).toBe(1)
+    expect((await request(workflowApp).get(availabilityPath).expect(200)).body.data.some(row=>databaseTimestampToIso(row.scheduled_at)===scheduledAt)).toBe(false)
+
+    const secondTime=new Date(Date.parse(scheduledAt)+2*60*60*1000).toISOString()
+    const bulkIds=[]
+    for(const time of [secondTime,new Date(Date.parse(secondTime)+2*60*60*1000).toISOString()]){
+      const response=await request(workflowApp).post('/api/bookings').send({...body,requestKey:randomUUID(),scheduledAt:time}).expect(201)
+      bulkIds.push(String(response.body.data.id));bookingIds.add(String(response.body.data.id))
+    }
+    const bulk=await request(workflowApp).delete('/api/admin/bookings/bulk').set('Authorization',auth).send({ids:bulkIds}).expect(200)
+    expect(bulk.body.data.deleted).toBe(2)
+    for(const bulkId of bulkIds)await request(workflowApp).get('/api/admin/bookings/'+bulkId).set('Authorization',auth).expect(404)
   })
 
   it('persists loyalty registration, points, redemption, and transaction history',async()=>{

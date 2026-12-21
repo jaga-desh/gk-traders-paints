@@ -2,9 +2,14 @@ import { randomBytes } from 'node:crypto'
 import { database } from '../config/database.js'
 import { ApiError } from '../utils/http.js'
 import { audit, requireFeatureSchema } from '../models/admin-store.js'
+import { sameUtcInstant, utcIso } from '../utils/utc-time.js'
 
 const validId = value => /^[1-9]\d*$/.test(String(value))
-const toDbDate = value => new Date(value).toISOString().slice(0, 23).replace('T', ' ')
+const toDbDate = value => {
+  const iso = utcIso(value)
+  if (!iso) throw new ApiError(400, 'INVALID_APPOINTMENT_TIME', 'Choose a valid appointment date and time.')
+  return iso.slice(0, 23).replace('T', ' ')
+}
 const ref = () => 'GK' + randomBytes(6).toString('hex').toUpperCase()
 
 export const requireBookingSchema = requireFeatureSchema
@@ -86,7 +91,7 @@ export async function updateBooking(id, input, actor) {
   return withScheduleTransaction(db, async connection => {
       const [[current]] = await connection.execute('SELECT * FROM bookings WHERE id=? FOR UPDATE', [id])
       if (!current) throw new ApiError(404, 'BOOKING_NOT_FOUND', 'This appointment is no longer available.')
-      if (!input.expectedUpdatedAt || new Date(current.updated_at).getTime() !== new Date(input.expectedUpdatedAt).getTime()) {
+      if (!input.expectedUpdatedAt || !sameUtcInstant(current.updated_at, input.expectedUpdatedAt)) {
         throw new ApiError(409, 'UPDATE_CONFLICT', 'This appointment changed elsewhere. Reload it before updating.')
       }
       const nextStatus = input.status || current.status
@@ -107,6 +112,25 @@ export async function updateBooking(id, input, actor) {
       await audit(connection, actor.id, 'booking_' + action, 'bookings', Number(id), { status: nextStatus, rescheduled: reschedule })
       const [[saved]] = await connection.execute('SELECT id,booking_reference,customer_name,customer_phone,customer_email,service_type,scheduled_at,duration_minutes,status,customer_note,updated_at,version FROM bookings WHERE id=?', [id])
       return { ...saved, id: String(saved.id) }
+  })
+}
+
+export async function deleteBookings(ids, actor) {
+  const selected = Array.isArray(ids) ? ids.map(String) : []
+  if (!selected.length || selected.length > 100 || selected.some(id => !validId(id) || id.length > 20) || new Set(selected).size !== selected.length) {
+    throw new ApiError(400, 'INVALID_DELETE_SELECTION', 'Choose one or more valid bookings to delete.')
+  }
+  const db = database()
+  await requireBookingSchema(db)
+  const marks = selected.map(() => '?').join(',')
+  return withScheduleTransaction(db, async connection => {
+    const [rows] = await connection.execute(`SELECT id,status FROM bookings WHERE id IN (${marks}) ORDER BY id FOR UPDATE`, selected)
+    if (rows.length !== selected.length) throw new ApiError(409, 'DELETE_TARGET_CHANGED', 'One or more bookings changed or were removed. Refresh the list and try again.')
+    await connection.execute(`DELETE FROM booking_events WHERE booking_id IN (${marks})`, selected)
+    const [deleted] = await connection.execute(`DELETE FROM bookings WHERE id IN (${marks})`, selected)
+    if (Number(deleted.affectedRows) !== selected.length) throw new ApiError(409, 'DELETE_TARGET_CHANGED', 'The selected bookings changed before deletion. Refresh the list and try again.')
+    for (const row of rows) await audit(connection, actor.id, 'booking_deleted', 'bookings', row.id, { previousStatus: row.status })
+    return { deleted: Number(deleted.affectedRows) }
   })
 }
 

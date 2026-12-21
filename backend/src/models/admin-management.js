@@ -6,6 +6,7 @@ import { validateBusinessSettings } from '../services/business.js'
 import { can } from '../services/admin-permissions.js'
 import { stockChange } from '../utils/inventory.js'
 import { tidb } from '../config/env.js'
+import { sameUtcInstant } from '../utils/utc-time.js'
 
 const definitions = Object.freeze({
   products: { table:'products', fields:{
@@ -201,7 +202,7 @@ export async function updateManagedResource(resource,id,input,actor) {
       if (!current) throw new ApiError(404,'RECORD_NOT_FOUND','This record is no longer available.')
       if (changes.slug && changes.slug!==current.slug) throw new ApiError(409,'STABLE_SLUG','Existing URL slugs must be preserved.')
       if (resource==='brands' && ['berger','indigo'].includes(current.slug) && changes.name && changes.name!==({berger:'Berger Paints',indigo:'Indigo Paints'})[current.slug]) throw new ApiError(422,'APPROVED_BRAND_NAME','Preserve the approved manufacturer display name.')
-      if (new Date(current.updated_at).getTime()!==new Date(expectedUpdatedAt).getTime()) throw new ApiError(409,'UPDATE_CONFLICT','This record changed elsewhere. Reload it and review the latest values.')
+      if (!sameUtcInstant(current.updated_at,expectedUpdatedAt)) throw new ApiError(409,'UPDATE_CONFLICT','This record changed elsewhere. Reload it and review the latest values.')
       const fields=await compatibleFields(connection,resource,writeFields(resource,changes))
       if(resource==='banners')fields.push(['updated_by',actor.id])
       await verifyPublished(connection,resource,changes,current)
@@ -228,7 +229,7 @@ export async function updateEnquiry(id,input,actor) {
       const [rows]=await connection.execute('SELECT id,status,assigned_to,updated_at FROM enquiries WHERE id=? FOR UPDATE',[numericId])
       const enquiry=rows[0]
       if (!enquiry) throw new ApiError(404,'RECORD_NOT_FOUND','This enquiry is no longer available.')
-      if (!input.expectedUpdatedAt || new Date(enquiry.updated_at).getTime()!==new Date(input.expectedUpdatedAt).getTime()) {
+      if (!input.expectedUpdatedAt || !sameUtcInstant(enquiry.updated_at,input.expectedUpdatedAt)) {
         throw new ApiError(409,'UPDATE_CONFLICT','This enquiry changed elsewhere. Reload it and review the latest values.')
       }
       const changes={}
@@ -252,6 +253,25 @@ export async function updateEnquiry(id,input,actor) {
       if (Object.keys(changes).length || input.internalNote) await audit(connection,actor.id,'enquiry_updated','enquiries',numericId,{fields:[...Object.keys(changes),...(input.internalNote?['internalNote']:[])]})
       const [saved]=await connection.execute('SELECT id,status,assigned_to,created_at,updated_at FROM enquiries WHERE id=?',[numericId])
       return saved[0]
+    })
+  } catch(error) { throw databaseError(error) }
+}
+
+export async function deleteEnquiries(ids,actor) {
+  const selected=Array.isArray(ids)?ids.map(String):[]
+  if(!selected.length||selected.length>100||selected.some(id=>!/^[1-9]\d{0,19}$/.test(id))||new Set(selected).size!==selected.length) {
+    throw new ApiError(400,'INVALID_DELETE_SELECTION','Choose one or more valid enquiries to delete.')
+  }
+  const marks=selected.map(()=>'?').join(',')
+  try {
+    return await withTransaction(database(),async connection=>{
+      const [rows]=await connection.execute(`SELECT id,status FROM enquiries WHERE id IN (${marks}) ORDER BY id FOR UPDATE`,selected)
+      if(rows.length!==selected.length)throw new ApiError(409,'DELETE_TARGET_CHANGED','One or more enquiries changed or were removed. Refresh the list and try again.')
+      await connection.execute(`DELETE FROM enquiry_internal_notes WHERE enquiry_id IN (${marks})`,selected)
+      const [deleted]=await connection.execute(`DELETE FROM enquiries WHERE id IN (${marks})`,selected)
+      if(Number(deleted.affectedRows)!==selected.length)throw new ApiError(409,'DELETE_TARGET_CHANGED','The selected enquiries changed before deletion. Refresh the list and try again.')
+      for(const row of rows)await audit(connection,actor.id,'enquiry_deleted','enquiries',row.id,{previousStatus:row.status})
+      return {deleted:Number(deleted.affectedRows)}
     })
   } catch(error) { throw databaseError(error) }
 }
@@ -352,7 +372,7 @@ export async function updateStaff(id,input,actor) {
         FROM users u JOIN roles r ON r.id=u.role_id WHERE u.id=? FOR UPDATE`,[userId])
       if (!current) throw new ApiError(404,'RECORD_NOT_FOUND','This staff account is unavailable.')
       if (privilegedRoles.has(current.role) && !['owner','super_admin'].includes(actor.role)) throw new ApiError(403,'PRIVILEGED_ACCOUNT','Only an owner or super administrator can change a top-level account.')
-      if (!input.expectedUpdatedAt || new Date(current.updated_at).getTime()!==new Date(input.expectedUpdatedAt).getTime()) {
+      if (!input.expectedUpdatedAt || !sameUtcInstant(current.updated_at,input.expectedUpdatedAt)) {
         throw new ApiError(409,'UPDATE_CONFLICT','This account changed elsewhere. Reload it and review the latest values.')
       }
       const roleChanges=input.role && input.role!==current.role
@@ -505,7 +525,7 @@ export async function updateVariant(productId,variantId,input,actor) {
       const [[current]]=await connection.execute(`SELECT v.*,p.status AS product_status FROM product_variants v JOIN products p ON p.id=v.product_id
         WHERE v.id=? AND v.product_id=? FOR UPDATE`,[id,parentId])
       if(!current)throw new ApiError(404,'RECORD_NOT_FOUND','This variant is unavailable.')
-      if(new Date(current.updated_at).getTime()!==new Date(input.expectedUpdatedAt).getTime())throw new ApiError(409,'UPDATE_CONFLICT','This variant changed elsewhere. Reload and review the latest values.')
+      if(!sameUtcInstant(current.updated_at,input.expectedUpdatedAt))throw new ApiError(409,'UPDATE_CONFLICT','This variant changed elsewhere. Reload and review the latest values.')
       const merged={
         variantCode:input.variantCode??current.variant_code,sku:input.sku??current.sku,sizeLabel:input.sizeLabel??current.size_label,
         priceInr:input.priceInr??current.price_inr,status:input.status??current.status

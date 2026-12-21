@@ -7,7 +7,7 @@ import { offer, offers, offerProducts } from '../controllers/offers.js'
 import { createEnquiry } from '../controllers/enquiries.js'
 import { associateImage, previewImage, receiveDocument, receiveImage, removeImageAssociation, saveImage, saveProductDocument, serveProductDocument, serveProductImage, updateProductDocument } from '../controllers/images.js'
 import { requireAuthenticated, requirePermission } from '../middleware/auth.js'
-import { adminChangePassword, adminCreate, adminCreateVariant, adminDashboard, adminDetail, adminInventoryAdjust, adminInventoryHistory, adminList, adminLogout, adminProfile, adminUpdate, adminUpdateVariant } from '../controllers/admin.js'
+import { adminChangePassword, adminCreate, adminCreateVariant, adminDashboard, adminDeleteMany, adminDeleteOne, adminDetail, adminInventoryAdjust, adminInventoryHistory, adminList, adminLogout, adminProfile, adminUpdate, adminUpdateVariant } from '../controllers/admin.js'
 import { ApiError, pending } from '../utils/http.js'
 import { adminBookingHistory, adminBookingsCalendar, adminBookingUpdate, bookingSlots, createPublicBooking } from '../controllers/bookings.js'
 import { adminAdjustPoints, adminCreateRedemption, adminGetLoyaltyRules, adminSaveLoyaltyRules, adminUpdateRedemption, publicLoyaltyRegistration, publicRewards } from '../controllers/loyalty.js'
@@ -95,12 +95,15 @@ export function apiRoutes() {
     users:'users:write',settings:'settings:write',blog:'blog:write',bookings:'bookings:write',loyalty:'loyalty:write',rewards:'loyalty:write',banners:'banners:write'
   }
   const writeGuard = req => {
-    const permission=writePermissions[req.params.resource]
+    const resource=req.params.resource
+    const permission=Object.hasOwn(writePermissions,resource)?writePermissions[resource]:null
     if (!permission) return (request,response,next)=>next(new ApiError(404,'ADMIN_RESOURCE_NOT_FOUND','This admin resource cannot be changed here.'))
     return requirePermission(permission)
   }
   admin.post('/inventory/adjust', (req,res,next)=>requirePermission('inventory:write')(req,res,next), adminInventoryAdjust)
   admin.get('/inventory/:itemType/:id/history',(req,res,next)=>requirePermission('inventory:read')(req,res,next),adminInventoryHistory)
+  admin.delete('/:resource/bulk',(req,res,next)=>writeGuard(req)(req,res,next),adminDeleteMany)
+  admin.delete('/:resource/:id',(req,res,next)=>writeGuard(req)(req,res,next),adminDeleteOne)
   admin.post('/:resource', (req,res,next)=>writeGuard(req)(req,res,next), adminCreate)
   admin.post('/:resource/:id/update', (req,res,next)=>writeGuard(req)(req,res,next), adminUpdate)
   admin.get('/:resource/:id', (req,res,next) => {

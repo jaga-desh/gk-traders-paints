@@ -40,6 +40,9 @@ describe('public API', () => {
     await request(app).get('/api/health').set('Origin','https://untrusted.invalid').expect(403)
     await request(app).get('/api/health').set('Origin','http://localhost:5173')
       .expect('Access-Control-Allow-Origin', 'http://localhost:5173')
+    const deletionPreflight=await request(app).options('/api/admin/enquiries/41')
+      .set('Origin','http://localhost:5173').set('Access-Control-Request-Method','DELETE').expect(204)
+    expect(deletionPreflight.headers['access-control-allow-methods']).toContain('DELETE')
   })
   it('distinguishes deferred modules from unknown endpoints', async () => {
     await request(app).get('/api/products').expect(503)
@@ -217,6 +220,31 @@ describe('administration', () => {
     await request(api).post('/api/admin/inventory/adjust').set('Authorization',auth).send({}).expect(403)
     expect(management.createManagedResource).not.toHaveBeenCalled()
     expect(management.adjustInventory).not.toHaveBeenCalled()
+  })
+  it('protects enquiry and booking edit and delete routes with server-side write permissions', async () => {
+    const management = {
+      updateEnquiry: vi.fn().mockResolvedValue({ id: '41', status: 'in_progress' }),
+      deleteEnquiries: vi.fn().mockResolvedValue({ deleted: 1 }),
+      deleteBookings: vi.fn().mockResolvedValue({ deleted: 2 })
+    }
+    const api = createApp(repository, undefined, sessions, management)
+    const enquiryUpdate = { status: 'in_progress', expectedUpdatedAt: '2026-12-20T10:00:00.000Z' }
+
+    await request(api).delete('/api/admin/enquiries/41').expect(401)
+    repository.findById.mockResolvedValueOnce({ ...user, role: 'read_only' })
+    await request(api).delete('/api/admin/enquiries/41').set('Authorization', auth).expect(403)
+    expect(management.deleteEnquiries).not.toHaveBeenCalled()
+
+    repository.findById.mockResolvedValue(user)
+    await request(api).post('/api/admin/enquiries/41/update').set('Authorization', auth).send(enquiryUpdate).expect(200)
+    expect(management.updateEnquiry).toHaveBeenCalledWith('41', expect.objectContaining(enquiryUpdate), expect.objectContaining({ id: user.id }))
+
+    await request(api).delete('/api/admin/enquiries/41').set('Authorization', auth).expect(200)
+    expect(management.deleteEnquiries).toHaveBeenCalledWith(['41'], expect.objectContaining({ id: user.id }))
+    await request(api).delete('/api/admin/bookings/bulk').set('Authorization', auth).send({ ids: ['51', '52'] }).expect(200)
+    expect(management.deleteBookings).toHaveBeenCalledWith(['51', '52'], expect.objectContaining({ id: user.id }))
+    await request(api).delete('/api/admin/enquiries/bulk').set('Authorization', auth).send({ ids: ['41', '41'] }).expect(400)
+    await request(api).delete('/api/admin/constructor/1').set('Authorization', auth).expect(404)
   })
   it('protects new booking, loyalty and banner routes with server-side permissions',async()=>{
     await request(admin).get('/api/admin/bookings/calendar').expect(401)

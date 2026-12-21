@@ -6,6 +6,7 @@ import {
   Settings, ShieldCheck, Store, Tag, Users, X
 } from 'lucide-react'
 import { request } from '../../services/api'
+import { formatDatabaseTimestampInIst } from '../../utils/dateTime'
 import { ErrorState, LoadingSkeleton } from '../../components/ui'
 import AdminEditor from './AdminEditor'
 import InventoryEditor from './InventoryEditor'
@@ -78,8 +79,7 @@ const sortable = {
 const readable = value => value == null || value === '' ? '—' : String(value)
 const dateText = value => {
   if (!value) return '—'
-  const date = new Date(value)
-  return Number.isNaN(date.valueOf()) ? String(value) : new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(date)
+  return formatDatabaseTimestampInIst(value) || String(value)
 }
 const money = value => value == null ? '—' : `₹${Number(value).toLocaleString('en-IN')}`
 
@@ -159,7 +159,7 @@ function Dashboard({ data, loading, error, retry }) {
   </>
 }
 
-function ResourcePage({ section, token, permissions, onSession }) {
+function ResourcePage({ section, token, permissions, onSession, onChanged }) {
   const [term, setTerm] = useState('')
   const [search, setSearch] = useState('')
   const [status, setStatus] = useState('')
@@ -176,6 +176,9 @@ function ResourcePage({ section, token, permissions, onSession }) {
   const [saving,setSaving]=useState(false)
   const [editorError,setEditorError]=useState('')
   const [notice,setNotice]=useState('')
+  const [selectedIds,setSelectedIds]=useState([])
+  const [deleteTarget,setDeleteTarget]=useState(null)
+  const [deleteError,setDeleteError]=useState('')
 
   useEffect(() => {
     let current = true
@@ -209,6 +212,11 @@ function ResourcePage({ section, token, permissions, onSession }) {
   const canCreate=['products','categories','brands','colours','palettes','offers','blog','users','rewards','banners'].includes(section.resource)
   const canEditSettings=section.resource==='settings'&&canWrite
   const pages = Math.max(1, Math.ceil((result?.total || 0) / 20))
+  const currentRows = result?.items || []
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds])
+  const allSelected = currentRows.length > 0 && currentRows.every(row => selectedSet.has(String(row.id)))
+  useEffect(() => { setSelectedIds([]) }, [page, search, status, dateFilters, sort, direction])
+  useEffect(() => { if (result && page > pages) setPage(pages) }, [result, page, pages])
   const settingsRows = useMemo(() => {
     if (section.resource !== 'settings' || !business) return result?.items || []
     return Object.entries(business).map(([key, value]) => ({ setting_key: key, setting_value: typeof value === 'object' ? JSON.stringify(value) : value }))
@@ -245,11 +253,37 @@ function ResourcePage({ section, token, permissions, onSession }) {
       setEditor(null)
       setNotice('Changes saved to the store database.')
       setReload(value=>value+1)
+      onChanged()
     } catch(problem) {
       if(problem.status===401)onSession(null)
       setEditorError(problem.status===503?'The database change was not saved. Check the migration and account permissions.':problem.message)
       throw problem
     } finally {setSaving(false)}
+  }
+  function requestDelete(ids) {
+    setDeleteError('')
+    setDeleteTarget(ids.map(String))
+  }
+  async function confirmDelete() {
+    if (!deleteTarget?.length || section.resource !== 'enquiries') return
+    setSaving(true)
+    setDeleteError('')
+    try {
+      const ids = deleteTarget
+      const saved = ids.length === 1
+        ? await request(`/admin/enquiries/${ids[0]}`, { token, method: 'DELETE' })
+        : await request('/admin/enquiries/bulk', { token, method: 'DELETE', data: { ids } })
+      setDeleteTarget(null)
+      setSelectedIds([])
+      setNotice(`Deleted ${saved.deleted} enquir${saved.deleted === 1 ? 'y' : 'ies'}.`)
+      setReload(value => value + 1)
+      onChanged()
+    } catch (problem) {
+      if (problem.status === 401) onSession(null)
+      setDeleteError(problem.message || 'The selected enquiries were not deleted. Refresh and try again.')
+    } finally {
+      setSaving(false)
+    }
   }
   function display(value, key) {
     if (key === 'price_inr' || key === 'discount_value') return money(value)
@@ -270,7 +304,7 @@ function ResourcePage({ section, token, permissions, onSession }) {
     {notice&&<p className="admin-save-notice" role="status">{notice}</p>}
     {section.resource==='products'&&canWrite&&<BulkProductImport token={token} onSaved={()=>setReload(value=>value+1)} />}
     {section.resource==='media'&&canWrite&&<MediaUpload token={token} onSaved={()=>setReload(value=>value+1)} />}
-    {section.resource==='bookings'&&<BookingManager token={token} canWrite={canWrite} onSession={onSession} onSaved={()=>setReload(value=>value+1)} />}
+    {section.resource==='bookings'&&<BookingManager token={token} canWrite={canWrite} onSession={onSession} onSaved={()=>{setReload(value=>value+1);onChanged()}} />}
     {section.resource==='loyalty'&&<LoyaltyManager token={token} canWrite={canWrite} onSession={onSession} onSaved={()=>setReload(value=>value+1)} />}
     {section.resource==='enquiries'&&permissions?.includes('enquiries:export')&&<EnquiryExport token={token} status={status} filters={dateFilters} onChange={value=>{setDateFilters(value);setPage(1)}} onSession={onSession} />}
     {editorError&&!editor&&<ErrorState>{editorError}</ErrorState>}
@@ -291,21 +325,27 @@ function ResourcePage({ section, token, permissions, onSession }) {
         {section.resource==='enquiries'&&<label className="admin-filter">From<input type="date" value={dateFilters.from} onChange={event=>{setDateFilters({...dateFilters,from:event.target.value});setPage(1)}}/></label>}
         {section.resource==='enquiries'&&<label className="admin-filter">To<input type="date" value={dateFilters.to} onChange={event=>{setDateFilters({...dateFilters,to:event.target.value});setPage(1)}}/></label>}
       </div>
+      {section.resource==='enquiries'&&canWrite&&<div className="admin-record-selection-toolbar">
+        <label><input type="checkbox" aria-label="Select all enquiries on this page" checked={allSelected} onChange={event=>setSelectedIds(event.target.checked?currentRows.map(row=>String(row.id)):[])} /> Select all on this page</label>
+        <span>{selectedIds.length} selected</span>
+        <button type="button" className="admin-delete-button" disabled={!selectedIds.length||saving} onClick={()=>requestDelete(selectedIds)}>Delete selected</button>
+      </div>}
       {error ? <ErrorState onRetry={() => setReload(value => value + 1)}>{error}</ErrorState>
         : loading ? <div className="admin-table-loading"><LoadingSkeleton /><LoadingSkeleton /><LoadingSkeleton /></div>
           : <>
             <div className="admin-table-scroll" role="region" aria-label={`${section.label} records`} tabIndex={0}>
               <table className="admin-table">
-                <thead><tr>{fields.map(([key, label]) => <th scope="col" key={key} aria-sort={sort === key ? (direction === 'asc' ? 'ascending' : 'descending') : undefined}>
+                <thead><tr>{section.resource==='enquiries'&&canWrite&&<th scope="col"><span className="sr-only">Select</span></th>}{fields.map(([key, label]) => <th scope="col" key={key} aria-sort={sort === key ? (direction === 'asc' ? 'ascending' : 'descending') : undefined}>
                   {sortable[section.resource]?.includes(key) ? <button type="button" className="admin-sort" onClick={() => changeSort(key)}>{label}<span aria-hidden="true">{sort === key ? direction === 'asc' ? ' ↑' : ' ↓' : ' ↕'}</span></button> : label}
                 </th>)}{canWrite&&section.resource!=='media'&&<th scope="col">Actions</th>}</tr></thead>
-                <tbody>{(section.resource === 'settings' ? settingsRows : result?.items || []).map((row, index) => <tr key={row.id || row.setting_key || index}>
+                <tbody>{(section.resource === 'settings' ? settingsRows : currentRows).map((row, index) => <tr key={row.id || row.setting_key || index}>
+                  {section.resource==='enquiries'&&canWrite&&<td><input type="checkbox" aria-label={`Select enquiry ${row.reference||row.id}`} checked={selectedSet.has(String(row.id))} onChange={()=>setSelectedIds(ids=>ids.includes(String(row.id))?ids.filter(id=>id!==String(row.id)):[...ids,String(row.id)])} /></td>}
                   {fields.map(([key]) => <td key={key}>
                     {key === 'status' ? <Status value={row[key]} />
                       : key === 'hex_value' && /^#[\da-f]{6}$/i.test(row[key] || '') ? <span className="admin-colour-value"><i style={{ background: row[key] }} />{row[key]}</span>
                         : <span>{display(row[key], key)}</span>}
                   </td>)}
-                  {canWrite&&section.resource!=='media'&&<td><button type="button" className="admin-row-edit" onClick={()=>editRecord(row)}><Pencil size={14} /> {section.resource==='inventory'?'Adjust stock':'Edit'}</button></td>}
+                  {canWrite&&section.resource!=='media'&&<td><div className="admin-row-actions"><button type="button" className="admin-row-edit" onClick={()=>editRecord(row)}><Pencil size={14} /> {section.resource==='inventory'?'Adjust stock':'Edit'}</button>{section.resource==='enquiries'&&<button type="button" className="admin-delete-text" onClick={()=>requestDelete([row.id])}>Delete</button>}</div></td>}
                 </tr>)}</tbody>
               </table>
             </div>
@@ -316,6 +356,12 @@ function ResourcePage({ section, token, permissions, onSession }) {
           </>}
     </section>
     {section.resource === 'settings' && <p className="admin-data-note">Only validated public business details are displayed. Environment and internal settings are excluded.</p>}
+    {deleteTarget&&<div className="admin-confirm-backdrop"><section role="dialog" aria-modal="true" aria-labelledby="enquiry-delete-title" className="admin-confirm-dialog">
+      <h3 id="enquiry-delete-title">Delete {deleteTarget.length} enquir{deleteTarget.length===1?'y':'ies'}?</h3>
+      <p>This permanently deletes the selected enquiries and their internal notes. This cannot be undone.</p>
+      {deleteError&&<p className="admin-editor-error" role="alert">{deleteError}</p>}
+      <div className="admin-editor-actions"><button type="button" className="admin-editor-cancel" disabled={saving} onClick={()=>setDeleteTarget(null)}>Cancel</button><button type="button" className="admin-delete-confirm" disabled={saving} onClick={confirmDelete}>{saving?'Deleting…':`Delete ${deleteTarget.length} enquir${deleteTarget.length===1?'y':'ies'}`}</button></div>
+    </section></div>}
   </>
 }
 
@@ -399,7 +445,7 @@ export default function Admin({ session, onSession }) {
           : location.pathname === '/admin/profile'
           ? <><div className="admin-page-heading"><div><p className="admin-eyebrow">Account</p><h1>My profile</h1><p>Signed-in account details and session information.</p></div></div><section className="admin-panel admin-profile-card"><div className="admin-profile-icon">{(session.user.username || session.user.email || 'A').slice(0, 1).toUpperCase()}</div><div><p className="admin-eyebrow">Username</p><h2>{session.user.username || session.user.email}</h2>{session.user.email&&<p>Contact email: <strong>{session.user.email}</strong></p>}<p>Role: <strong>{String(session.user.role).replaceAll('_', ' ')}</strong></p><p>Sessions expire after 15 minutes. Signing out revokes this session on the server.</p></div></section><PasswordForm token={session.token} onSession={onSession} /></>
             : section.resource==='catalogue' ? <CatalogueManager token={session.token}/>
-            : section.resource ? <ResourcePage key={section.resource} section={section} token={session.token} permissions={session.permissions} onSession={onSession} />
+            : section.resource ? <ResourcePage key={section.resource} section={section} token={session.token} permissions={session.permissions} onSession={onSession} onChanged={()=>setReload(value=>value+1)} />
             : <Dashboard data={dashboard} loading={loading} error={error} retry={() => setReload(value => value + 1)} />}
       </main>
     </div>

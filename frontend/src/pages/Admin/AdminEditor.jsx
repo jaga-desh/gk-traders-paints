@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { apiUrl, request } from '../../services/api'
 import ProductDocuments from './ProductDocuments'
 import { makeProductMessage, whatsappUrl } from '../../utils/businessContact'
+import { databaseTimestampToIso, databaseTimestampToIstInput, formatDatabaseTimestampInIst, istInputToIso } from '../../utils/dateTime'
 
 const schemas = {
   products: [
@@ -18,7 +19,7 @@ const schemas = {
   palettes: [['name','Palette name','text',true],['slug','Stable URL slug','text',true],['description','Description','textarea'],['colourIds','Verified colour IDs (comma separated)','ids'],['status','Publication status','select:contentStatus']],
   offers: [['title','Offer title','text',true],['slug','Stable URL slug','text',true],['details','Terms and description','textarea',true],['offerType','Offer type','text',true],['discountType','Discount type','select:discountType',true],['discountValue','Discount value','decimal'],['couponCode','Coupon code','text'],['minimumPurchaseInr','Minimum purchase (INR)','decimal'],['maximumDiscountInr','Maximum discount (INR)','decimal'],['startsAt','Starts (India time)','datetime',true],['endsAt','Ends (India time)','datetime',true],['eligibleProductIds','Eligible product IDs (comma separated)','ids'],['eligibleCategoryIds','Eligible category IDs (comma separated)','ids'],['eligibleBrandIds','Eligible brand IDs (comma separated)','ids'],['termsConditions','Terms and conditions','textarea'],['featured','Featured','checkbox'],['status','Publication status','select:contentStatus']],
   blog: [['title','Guide title','text',true],['slug','Stable URL slug','text',true],['excerpt','Short summary','textarea'],['body','Article text (plain text)','textarea',true],['coverImage','Cover image URL or approved path','text'],['seoTitle','SEO title','text'],['seoDescription','SEO description','textarea'],['publishedAt','Publication date (India time)','datetime'],['isPublished','Publish guide','checkbox']],
-  enquiries: [['status','Enquiry status','select:enquiryStatus',true],['assignedTo','Assigned staff user ID','number'],['internalNote','Internal note (staff only)','textarea']],
+  enquiries: [['status','Enquiry status','select:enquiryStatus',true],['assignedTo','Assigned staff user ID','number'],['internalNote','Add internal note (staff only)','textarea']],
   customers: [['name','Customer name','text'],['phone','Telephone','text'],['email','Email','email'],['status','Account status','select:customerStatus']],
   bookings: [['scheduledAt','Appointment date and time','datetime',true],['status','Appointment status','select:bookingStatus',true],['note','Internal update note','textarea']],
   loyalty: [['status','Membership status','select:customerStatus',true]],
@@ -39,11 +40,7 @@ const choices = {
   rewardStatus:[['draft','Draft'],['active','Active'],['retired','Retired']],
   roles: [['store_admin','Store administrator'],['product_manager','Product manager'],['customer_support','Customer support'],['content_manager','Content manager'],['read_only','Read only'],['admin','Administrator'],['super_admin','Super administrator']]
 }
-const dateValue = value => {
-  if (!value) return ''
-  const date = new Date(value)
-  return Number.isNaN(date.valueOf()) ? '' : new Date(date.getTime() + 330 * 60000).toISOString().slice(0,16)
-}
+const dateValue = databaseTimestampToIstInput
 const formatValue = (field,value) => {
   if (field === 'packaging' || field.endsWith('Ids') || field === 'specifications' || field === 'openingHours' || field === 'specialHours') {
     if (field === 'packaging') return Array.isArray(value) ? value.join('\n') : ''
@@ -150,12 +147,18 @@ export default function AdminEditor({resource,label,record,mode,onSave,onCancel,
       if(type==='number') {if(value!=='') data[key]=Number(value);else if(['assignedTo','recommendedCoats','mediaAssetId'].includes(key))data[key]=null;continue}
       if(type==='list'){data[key]=String(value||'').split(/\r?\n/).map(item=>item.trim()).filter(Boolean);continue}
       if(type==='ids'){data[key]=String(value||'').split(',').map(item=>item.trim()).filter(Boolean).map(item=>Number(item));continue}
-      if(type==='datetime'){if(value) data[key]=new Date(value+':00+05:30').toISOString();continue}
+      if(type==='datetime'){
+        if(value){data[key]=istInputToIso(value);if(!data[key])throw new Error(`Enter a valid India time for ${key}.`)}
+        continue
+      }
       if(type==='json'){if(value){try{data[key]=JSON.parse(value)}catch{throw new Error(`Check the JSON in ${key}.`)}}continue}
       if(value!=='')data[key]=value
       else if(!['password','internalNote'].includes(key))data[key]=resource==='settings'?'':null
     }
-    if(mode==='edit'&&resource!=='settings')data.expectedUpdatedAt=record.updated_at
+    if(mode==='edit'&&resource!=='settings'){
+      data.expectedUpdatedAt=databaseTimestampToIso(record.updated_at)
+      if(!data.expectedUpdatedAt)throw new Error('The record version is invalid. Close and reload this record before saving.')
+    }
     if(resource==='settings')return {values:data}
     return data
   }
@@ -186,6 +189,10 @@ export default function AdminEditor({resource,label,record,mode,onSave,onCancel,
         const inputType=type==='datetime'?'datetime-local':type==='decimal'?'number':type==='json'||type==='textarea'?'textarea':type==='list'||type==='ids'?'textarea':type==='color'?'text':type
         return <label className={'admin-editor-field'+(['textarea','json','list'].includes(type)?' wide':'')} key={key} htmlFor={id}><span>{title}{mustFill?' *':''}</span>{inputType==='textarea'?<textarea id={id} value={value} required={mustFill} rows={type==='json'?5:3} onChange={event=>change(key,event.target.value)} />:<input id={id} type={inputType} value={value} required={mustFill} min={type==='number'||type==='decimal'?'0':undefined} step={key==='priceInr'||key==='discountValue'||key==='minimumPurchaseInr'||key==='maximumDiscountInr'?'0.01':type==='decimal'?'0.001':type==='number'?'1':undefined} maxLength={type==='text'||type==='email'||type==='url'||type==='tel'?500:undefined} readOnly={key==='slug'&&mode==='edit'} onChange={event=>change(key,event.target.value)} />}</label>
       })}
+      {resource==='enquiries'&&Array.isArray(record?.internalNotes)&&record.internalNotes.length>0&&<section className="admin-enquiry-notes" aria-label="Previous internal notes">
+        <h3>Previous internal notes</h3>
+        <ul>{record.internalNotes.map(note=><li key={note.id}><p>{note.note}</p><small>{note.author||'Staff'} · {formatDatabaseTimestampInIst(note.created_at)}</small></li>)}</ul>
+      </section>}
       {resource==='settings' && <div className="admin-editor-field wide" aria-live="polite">
         <span>WhatsApp link preview</span>
         <p>General enquiry · {values.whatsappGeneralMessage || 'Use the default general enquiry message.'}</p>
@@ -195,7 +202,7 @@ export default function AdminEditor({resource,label,record,mode,onSave,onCancel,
         {values.whatsappEnabled && whatsappUrl(values.whatsapp, makeProductMessage({ name:'Example paint', brand:'G.K. Traders Paints' }, { size:'4 L', colour:'Ivory' }, values.whatsappProductMessage)) && <a className="pill outlined" href={whatsappUrl(values.whatsapp, makeProductMessage({ name:'Example paint', brand:'G.K. Traders Paints' }, { size:'4 L', colour:'Ivory' }, values.whatsappProductMessage))} target="_blank" rel="noopener noreferrer">Test product link</a>}
       </div>}
       {resource==='banners'&&<div className="admin-editor-field wide" aria-live="polite"><span>Banner preview</span>{bannerPreview?<img src={bannerPreview} alt="Private preview of the selected homepage banner" style={{maxWidth:'100%',maxHeight:260,objectFit:'contain'}}/>:<small>Upload an image in the Media library, then enter its media asset ID. Draft banners stay private.</small>}</div>}
-      {mode==='edit'&&record?.updated_at&&<p className="admin-editor-version">Last saved {new Date(record.updated_at).toLocaleString('en-IN',{timeZone:'Asia/Kolkata'})}. Concurrent edits are detected.</p>}
+      {mode==='edit'&&record?.updated_at&&<p className="admin-editor-version">Last saved {formatDatabaseTimestampInIst(record.updated_at)} IST. Concurrent edits are detected.</p>}
       {resource==='products'&&<details className="admin-editor-field wide"><summary>Preview product before publishing</summary><h3>{values.name||'Untitled product'}</h3><p>{values.description||'Description unavailable'}</p><p>Pack sizes: {values.packaging||'Not provided'}</p><p>Price: {values.priceInr?`INR ${values.priceInr}`:'Not provided'}</p><p>Coverage: {values.coverage||'Not provided'}</p><small>Preview only. Publication requires the confirmation dialog.</small></details>}
       {(localError||error)&&<p className="admin-editor-error" role="alert">{localError||error}</p>}
       <div className="admin-editor-actions"><button type="button" className="admin-editor-cancel" disabled={saving} onClick={cancel}>Cancel</button><button type="submit" className="admin-editor-save" disabled={saving}>{saving?'Saving…':mode==='create'?'Save record':'Save changes'}</button></div>

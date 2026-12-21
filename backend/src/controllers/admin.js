@@ -13,6 +13,8 @@ const listQuery = z.strictObject({
   sort: z.string().trim().max(32).optional().default(''),
   direction: z.enum(['asc','desc']).optional().default('asc')
 })
+const deleteIdSchema = z.string().regex(/^[1-9]\d{0,19}$/)
+const deleteManySchema = z.strictObject({ ids: z.array(deleteIdSchema).min(1).max(100).refine(ids => new Set(ids).size === ids.length) })
 
 export function adminProfile(req,res) {
   const user={...req.user}
@@ -84,6 +86,27 @@ export async function adminUpdate(req,res) {
           : await req.app.locals.adminManagement.updateManagedResource(resource,req.params.id,input.data,req.user)
     success(res,value)
   } catch(error) { managementError(error) }
+}
+
+function deleteOperation(req) {
+  const operations={enquiries:req.app.locals.adminManagement.deleteEnquiries,bookings:req.app.locals.adminManagement.deleteBookings}
+  const operation=Object.hasOwn(operations,req.params.resource)?operations[req.params.resource]:null
+  if(!operation)throw new ApiError(404,'ADMIN_RESOURCE_NOT_FOUND','Only enquiry and booking records can be deleted here.')
+  return operation
+}
+
+export async function adminDeleteOne(req,res) {
+  const parsed=deleteIdSchema.safeParse(req.params.id)
+  if(!parsed.success)throw new ApiError(400,'INVALID_ID','Choose a valid record to delete.')
+  try { success(res,await deleteOperation(req)([parsed.data],req.user)) }
+  catch(error) { managementError(error) }
+}
+
+export async function adminDeleteMany(req,res) {
+  const parsed=deleteManySchema.safeParse(req.body)
+  if(!parsed.success)throw new ApiError(400,'INVALID_DELETE_SELECTION','Choose up to 100 distinct records to delete.')
+  try { success(res,await deleteOperation(req)(parsed.data.ids,req.user)) }
+  catch(error) { managementError(error) }
 }
 
 export async function adminInventoryAdjust(req,res) {
